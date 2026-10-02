@@ -21,43 +21,33 @@ Accessible star-rating control for Frost UI with fractional values, configurable
 - Frost UI v4 light, dark, system, reduced-motion, focus, and forced-colors presentation
 - Native `StarRating` class and `starrating` fQuery plugin
 - Existing-instance reuse with frozen resolved options
-- Reversible disposal that restores the input's original visibility and `tabindex`
-- Prebuilt ESM and UMD bundles plus expanded and minified CSS, all with source maps
+- Prebuilt ESM and UMD bundles with source maps
+- Expanded and minified component CSS with source maps
 - JSDoc-powered IntelliSense
+
+Explore [the demo](./demo/index.html) for interactive examples.
 
 ## Installation
 
 ### Browser projects / bundlers
 
-Install StarRating with its Frost UI v4 and fQuery v5 peers:
-
 ```bash
-npm i @fr0st/ui-starrating @fr0st/ui @fr0st/query
+npm i @fr0st/ui-starrating
 ```
 
-The package root resolves to the compiled ESM bundle. Import both required stylesheets and the default component export:
+Frost UI StarRating's package entry point is ESM-only and requires a browser DOM. Import the default `StarRating` export and the stylesheets in browser projects and bundlers.
 
 ```js
 import '@fr0st/ui/dist/frost-ui.min.css';
 import '@fr0st/ui-starrating/dist/frost-ui-starrating.min.css';
 import StarRating from '@fr0st/ui-starrating';
-
-const rating = StarRating.init(
-    document.querySelector('#product-rating'),
-    {
-        stars: 5,
-        step: .5,
-    },
-);
 ```
 
-`@fr0st/ui` and `@fr0st/query` are peer dependencies so the component shares the application's UI and fQuery instances. The package root, `dist/*`, and `src/*` are available through package exports.
-
-StarRating requires a browser DOM or a compatible DOM environment configured through fQuery. Server-rendered applications should load the component on the client.
+`@fr0st/ui` and `@fr0st/query` are peer dependencies so the component shares the application's instances.
 
 ### Browser (ESM)
 
-The ESM bundle imports `@fr0st/ui` and `@fr0st/query`. Frost UI and fQuery also require `@fr0st/core`, so map all three dependencies when loading the bundle directly in a browser:
+The ESM bundle imports `@fr0st/ui` and `@fr0st/query`. fQuery also imports `@fr0st/core`, so map all three dependencies when loading the bundle directly in a browser:
 
 ```html
 <link
@@ -66,7 +56,6 @@ The ESM bundle imports `@fr0st/ui` and `@fr0st/query`. Frost UI and fQuery also 
 <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/@fr0st/ui-starrating@latest/dist/frost-ui-starrating.min.css">
-
 <script type="importmap">
 {
     "imports": {
@@ -78,35 +67,39 @@ The ESM bundle imports `@fr0st/ui` and `@fr0st/query`. Frost UI and fQuery also 
 </script>
 <script type="module">
     import StarRating from 'https://cdn.jsdelivr.net/npm/@fr0st/ui-starrating@latest/dist/frost-ui-starrating.esm.min.js';
-
-    StarRating.init(document.querySelector('#product-rating'));
 </script>
 ```
 
 ### Browser (UMD)
 
-Load Frost UI's all-in-one bundle before StarRating. The UI bundle supplies both the `UI` and `fQuery` globals expected by the component:
+Load the bundles from your own copy or a CDN:
 
 ```html
+<link
+    rel="stylesheet"
+    href="/path/to/dist/frost-ui.min.css">
+<link
+    rel="stylesheet"
+    href="/path/to/dist/frost-ui-starrating.min.css">
+<script src="/path/to/dist/frost-ui-bundle.min.js"></script>
+<script src="/path/to/dist/frost-ui-starrating.min.js"></script>
+<!-- or -->
 <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/@fr0st/ui@latest/dist/frost-ui.min.css">
 <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/@fr0st/ui-starrating@latest/dist/frost-ui-starrating.min.css">
-
 <script src="https://cdn.jsdelivr.net/npm/@fr0st/ui@latest/dist/frost-ui-bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@fr0st/ui-starrating@latest/dist/frost-ui-starrating.min.js"></script>
 <script>
-    const rating = UI.StarRating.init(
-        document.querySelector('#product-rating'),
-    );
+    const { StarRating } = globalThis.UI;
 </script>
 ```
 
-The UMD bundle adds `StarRating` to the existing `globalThis.UI` object. It expects `globalThis.UI` and `globalThis.fQuery` to exist before it loads. If the non-bundled Frost UI build is used instead, load fQuery, Frost UI, and StarRating in that order.
+The UMD bundle adds `StarRating` to the existing `globalThis.UI` object. Load Frost UI's all-in-one bundle first; it supplies the `UI` and `fQuery` globals.
 
-Do not load the separate fQuery script when using `frost-ui-bundle.js` or `frost-ui-bundle.min.js`.
+The package root resolves to the prebuilt ESM bundle. Published files under `dist/` and `src/` are also available through matching package subpaths.
 
 ## Usage
 
@@ -140,17 +133,17 @@ const rating = StarRating.init(
 console.log(rating.getValue()); // 3.5
 ```
 
-Calling `StarRating.init()` again for the same input returns its existing instance. Dispose the current instance before reinitializing the input with different options.
-
 ## Options
 
-Component options are resolved in this order:
+Options are resolved in this order:
 
-1. `StarRating.defaults`
-2. The input's `data-ui-*` attributes
+1. Component defaults
+2. The element's `data-ui-*` attributes
 3. Options passed to `StarRating.init()`
 
-Resolved `instance.options` are frozen. Native input state is applied during initialization without modifying that object: `min`, `max`, and `step` attributes override their matching resolved options; native `readonly` enables display-only behavior; and the input's current value supplies the initial rating. The initial disabled and required state, accessible label attributes, associated labels, and direction also come from the input and its DOM context.
+Resolved `instance.options` are shallow-frozen.
+
+Native input state is applied during initialization without modifying that object: `min`, `max`, and `step` attributes override their matching resolved options; native `readonly` enables display-only behavior; and the input's current value supplies the initial rating. The initial disabled and required state, accessible label attributes, associated labels, and direction also come from the input and its DOM context.
 
 Dispose and reinitialize to apply changes to the range, step, read-only mode, labels, or direction; use `disable()` and `enable()` to change disabled state.
 
@@ -186,7 +179,7 @@ The effective range is clamped between zero and the rendered star count. Finite 
 
 ## Data attributes
 
-Options other than `ratingText` can be supplied through `data-ui-*` attributes:
+Use kebab-case `data-ui-*` attributes for serializable options. Arrays and objects use JSON. Supply callbacks and DOM nodes through JavaScript.
 
 | Attribute | Example |
 | --- | --- |
@@ -213,19 +206,20 @@ Options other than `ratingText` can be supplied through `data-ui-*` attributes:
     value="6.5">
 ```
 
-The component still needs to be initialized through the class or fQuery plugin. The demo uses `data-ui-toggle="starrating"` as a shared initialization selector:
-
 ```js
+import $ from '@fr0st/query';
+import '@fr0st/ui-starrating';
+
 $('[data-ui-toggle="starrating"]').starrating();
 ```
 
-The `data-ui-toggle` attribute does not initialize StarRating by itself. Use native `min`, `max`, `step`, and `readonly` when those constraints are part of the input's form semantics.
+Data attributes configure options; they do not initialize StarRating by themselves. Initialize the component through the class or fQuery plugin. Changing an option's data attribute after initialization does not reconfigure the existing instance.
 
 ## Methods
 
 | Method | Returns | Description |
 | --- | --- | --- |
-| `StarRating.init(node, options?)` | `StarRating` | Return the existing instance for an input or create one. |
+| `StarRating.init(node, options?)` | `StarRating` | Return the existing instance for an element or create one. |
 | `disable()` | `void` | Disable the number input, cancel dragging and hover previews, restore the committed rating, and remove the slider from the tab order. |
 | `dispose()` | `void` | Remove generated markup and events, unregister component state, and restore the original input. |
 | `enable()` | `void` | Enable the number input and restore slider interaction. |
@@ -241,9 +235,17 @@ rating.enable();
 rating.dispose();
 ```
 
-An instance exposes its original input as `instance.node` and its frozen resolved configuration as `instance.options`. Both become `null` after disposal.
-
 `dispose()` restores the input's original visually-hidden state, `aria-hidden`, and `tabindex`, preserves its current value and disabled state and unrelated classes, and removes generated label IDs only if the application has not changed them. The input can then be initialized again with new options. Removing the original input through fQuery also disposes the component automatically.
+
+## Lifecycle
+
+Calling `StarRating.init()` again for the same element returns its existing instance. Dispose the current instance before reinitializing with different options.
+
+An instance exposes its original element as `instance.node` and its shallow-frozen resolved configuration as `instance.options`. Both become `null` after disposal.
+
+`dispose()` releases resources owned by the component and removes its registered instance. Repeated disposal is safe and does not affect a new instance initialized on the same element. Use a new instance before calling other methods after disposal.
+
+If initialization fails, the component releases resources it created and removes its registered instance before rethrowing the error. The element can then be initialized again.
 
 ## Events
 
@@ -293,9 +295,9 @@ $('#product-rating').starrating('enable');
 $('#product-rating').starrating('dispose');
 ```
 
-Pass an options object to initialize every matched input, or pass a public method name followed by its arguments. The first component or method result is returned.
+Pass an options object to initialize every matched element, or pass a public method name followed by its arguments. The first component or method result is returned.
 
-## Accessibility and keyboard behavior
+## Accessibility
 
 - The rendered control uses `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext`, `aria-required`, `aria-readonly`, and `aria-disabled`.
 - Explicit labels, wrapping labels, multiple labels, and existing `aria-labelledby` references contribute to the rendered slider's accessible name.
@@ -339,9 +341,37 @@ The component stylesheet exposes these CSS custom properties:
 }
 ```
 
+### Custom Sass builds
+
+Install Sass and create an application stylesheet to customize the component:
+
+```bash
+npm i -D sass
+```
+
+`src/styles.scss`
+
+```scss
+@use "@fr0st/ui-starrating/src/scss/vars" with (
+    $starrating-color: #6750a4,
+    $starrating-disabled-opacity: .5
+);
+@use "@fr0st/ui-starrating/src/scss/starrating";
+```
+
+Compile the entry point with npm package resolution enabled:
+
+```bash
+npx sass --load-path=node_modules src/styles.scss dist/styles.css
+```
+
+Configure the [component variables](./src/scss/vars.scss) before loading the `starrating` module. All variables have `!default` values. Include Frost UI CSS separately. Build tools that already resolve Sass modules from npm packages do not need the explicit load path.
+
 ## Themes and RTL
 
-StarRating combines its component stylesheet with Frost UI v4 transition, focus-ring, disabled, and reduced-motion tokens. Frost UI follows the user's preferred color scheme by default. Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document or an ancestor to select a theme explicitly:
+Frost UI follows the user's preferred color scheme by default. Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document or an ancestor to select a theme explicitly.
+
+StarRating combines its component stylesheet with Frost UI v4 transition, focus-ring, disabled, and reduced-motion tokens.
 
 ```html
 <section data-ui-theme="dark">
@@ -360,7 +390,7 @@ In RTL layouts, fill begins at the inline start, pointer values are mirrored, an
 
 ## Development
 
-Use Node.js matching `^20.19.0 || ^22.13.0 || >=24`. Install dependencies with `npm ci`, then install Playwright browsers with `npx playwright install --with-deps`.
+Install dependencies with `npm ci`, then install Playwright browsers with `npx playwright install --with-deps`.
 
 ```bash
 npm test
@@ -368,13 +398,13 @@ npm run lint
 npm run build
 ```
 
-`npm test` rebuilds JavaScript and CSS, then runs the Playwright suite in Chromium, Firefox, and WebKit. `npm run test:browser` runs the suite against the existing bundles, so rebuild after changing source files.
+`npm test` rebuilds the bundles, then runs the Playwright suite in Chromium, Firefox, and WebKit. `npm run test:browser` runs the suite against the existing bundles, so rebuild after changing source files.
 
 After building, `npm run test:coverage` runs Chromium tests and writes coverage reports to `coverage/`.
 
 `npm run test:headed` and `npm run test:ui` also use the existing bundles and open headed browsers or the Playwright UI.
 
-`npm run lint:sass:unused` checks for unused Sass variables.
+To view the demo, open `demo/index.html` in your browser after building.
 
 ## License
 

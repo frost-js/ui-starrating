@@ -1,5 +1,6 @@
-const $ = globalThis.$;
+const $ = globalThis.fQuery;
 const UI = globalThis.UI;
+const themeKey = 'frostui-starrating-demo-theme';
 
 const setTheme = (theme) => {
     if (theme === 'system') {
@@ -11,34 +12,61 @@ const setTheme = (theme) => {
     $('[data-demo-theme]').setValue(theme);
 };
 
-const storedTheme = localStorage.getItem('frostui-starrating-demo-theme');
-setTheme(['light', 'dark'].includes(storedTheme) ? storedTheme : 'system');
+const logEvent = (message, className = 'text-body-secondary') => {
+    const log = $.findOne('#event-log');
+    const entry = $.create('div', {
+        class: ['small', 'font-monospace', 'py-2', 'border-bottom', className],
+        text: message,
+    });
+
+    $.append(log, entry);
+
+    while ($.children(log).length > 50) {
+        $.remove($.child(log)[0]);
+    }
+
+    $.setScrollY(log, $.height(log, { boxSize: $.SCROLL_BOX }));
+};
 
 $.ready(() => {
-    const apiInput = $.findOne('#api-rating');
-    const eventLog = $.findOne('#event-log');
+    let storedTheme;
 
-    const report = (message, className = 'text-body-secondary') => {
-        const item = $.create('li', {
-            class: [
-                'list-group-item',
-                className,
-            ],
-            text: `${new Date().toLocaleTimeString()} — ${message}`,
-        });
+    try {
+        storedTheme = localStorage.getItem(themeKey);
+    } catch {
+        // The demo remains usable when browser storage is unavailable.
+    }
 
-        eventLog.prepend(item);
+    const requestedTheme = new URLSearchParams(location.search).get('theme');
+    const initialTheme = requestedTheme || storedTheme;
+    setTheme(['light', 'dark'].includes(initialTheme) ? initialTheme : 'system');
 
-        while (eventLog.childElementCount > 10) {
-            eventLog.lastElementChild.remove();
+    $('[data-demo-theme]').addEvent('change', (event) => {
+        const theme = $.getValue(event.currentTarget);
+        setTheme(theme);
+
+        try {
+            if (theme === 'system') {
+                localStorage.removeItem(themeKey);
+            } else {
+                localStorage.setItem(themeKey, theme);
+            }
+        } catch {
+            // Theme selection still applies for the current page.
         }
-    };
+    });
+
+    $('#clear-log').addEvent('click', () => {
+        $('#event-log').empty();
+    });
+
+    const apiInput = $.findOne('#api-rating');
 
     const getApiComponent = () => {
         const component = $.getData(apiInput, 'starrating');
 
         if (!component) {
-            report('The method target is disposed. Select Reinitialize first.', 'text-danger');
+            logEvent('The method target is disposed. Select Init first.', 'text-danger');
             return null;
         }
 
@@ -47,24 +75,12 @@ $.ready(() => {
 
     $('[data-ui-toggle="starrating"]').starrating();
 
-    apiInput.addEventListener('change', (event) => {
+    $.addEventDelegate(document, 'change.ui.starrating', '#api-rating', (event) => {
         const namespace = event.namespace || 'native';
-        report(
-            `change.${namespace}: value is ${apiInput.value}.`,
+        logEvent(
+            `change.${namespace}: value is ${$.getValue(apiInput)}.`,
             'text-primary',
         );
-    });
-
-    $('[data-demo-theme]').addEvent('change', (event) => {
-        const theme = $.getValue(event.currentTarget);
-
-        if (theme === 'system') {
-            localStorage.removeItem('frostui-starrating-demo-theme');
-        } else {
-            localStorage.setItem('frostui-starrating-demo-theme', theme);
-        }
-
-        setTheme(theme);
     });
 
     $('[data-demo-action]').addEvent('click', (event) => {
@@ -80,14 +96,14 @@ $.ready(() => {
 
                 const value = Number($.getDataset(event.currentTarget, 'demoValue'));
                 component.setValue(value);
-                report(`setValue(${value}) completed with ${component.getValue()}.`);
+                logEvent(`setValue(${value}) completed with ${component.getValue()}.`);
                 break;
             }
             case 'get': {
                 const component = getApiComponent();
 
                 if (component) {
-                    report(`getValue() returned ${component.getValue()}.`);
+                    logEvent(`getValue() returned ${component.getValue()}.`);
                 }
 
                 break;
@@ -97,7 +113,7 @@ $.ready(() => {
 
                 if (component) {
                     component.disable();
-                    report('disable() made the slider unavailable and unfocusable.');
+                    logEvent('disable() made the slider unavailable and unfocusable.');
                 }
 
                 break;
@@ -107,7 +123,7 @@ $.ready(() => {
 
                 if (component) {
                     component.enable();
-                    report('enable() restored slider interaction.', 'text-success');
+                    logEvent('enable() restored slider interaction.', 'text-success');
                 }
 
                 break;
@@ -117,7 +133,7 @@ $.ready(() => {
 
                 if (component) {
                     component.dispose();
-                    report('dispose() removed the generated slider and restored the input.', 'text-danger');
+                    logEvent('dispose() removed the generated slider and restored the input.', 'text-danger');
                 }
 
                 break;
@@ -125,7 +141,7 @@ $.ready(() => {
             case 'init': {
                 const existing = $.getData(apiInput, 'starrating');
                 const component = UI.StarRating.init(apiInput);
-                report(
+                logEvent(
                     existing ?
                         'init() returned the existing instance.' :
                         `init() created a new instance with value ${component.getValue()}.`,
@@ -133,12 +149,6 @@ $.ready(() => {
                 );
                 break;
             }
-            case 'clear':
-                eventLog.replaceChildren();
-                report('Log cleared.');
-                break;
         }
     });
-
-    setTheme(document.documentElement.dataset.uiTheme || 'system');
 });

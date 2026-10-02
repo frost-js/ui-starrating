@@ -102,28 +102,36 @@ var StarRating = class extends BaseComponent {
 	*/
 	constructor(node, options) {
 		super(node, options);
-		this.#form = this.node.form;
-		const configuredStars = parseNumber(this.options.stars, 5);
-		this.#stars = Math.max(1, Math.trunc(configuredStars));
-		const minAttribute = $.getAttribute(this.node, "min");
-		const optionMin = parseNumber(this.options.min, 0);
-		const configuredMin = parseNumber(minAttribute, optionMin);
-		this.#min = $._clamp(configuredMin, 0, this.#stars);
-		const maxAttribute = $.getAttribute(this.node, "max");
-		const optionMax = parseNumber(this.options.max, this.#stars);
-		const configuredMax = parseNumber(maxAttribute, optionMax);
-		this.#max = $._clamp(configuredMax, this.#min, this.#stars);
-		const stepAttribute = $.getAttribute(this.node, "step");
-		const step = parseNumber(stepAttribute ?? this.options.step, NaN);
-		this.#step = step > 0 ? step : null;
-		this.#precision = Math.max(getDecimalPlaces(this.#min), getDecimalPlaces(this.#max), this.#step === null ? 0 : getDecimalPlaces(this.#step));
-		this.#displayOnly = Boolean(this.options.displayOnly || $.getProperty(this.node, "readOnly"));
-		const focused = $.is(this.node, ":focus");
-		this.#render();
-		this.#refresh();
-		this.#refreshDisabled();
-		this.#events();
-		if (focused) $.focus(this.#container);
+		try {
+			this.#form = this.node.form;
+			this.#hidden = $.hasClass(this.node, this.constructor.classes.hide);
+			this.#tabIndex = $.getAttribute(this.node, "tabindex");
+			this.#ariaHidden = $.getAttribute(this.node, "aria-hidden");
+			const configuredStars = parseNumber(this.options.stars, 5);
+			this.#stars = Math.max(1, Math.trunc(configuredStars));
+			const minAttribute = $.getAttribute(this.node, "min");
+			const optionMin = parseNumber(this.options.min, 0);
+			const configuredMin = parseNumber(minAttribute, optionMin);
+			this.#min = $._clamp(configuredMin, 0, this.#stars);
+			const maxAttribute = $.getAttribute(this.node, "max");
+			const optionMax = parseNumber(this.options.max, this.#stars);
+			const configuredMax = parseNumber(maxAttribute, optionMax);
+			this.#max = $._clamp(configuredMax, this.#min, this.#stars);
+			const stepAttribute = $.getAttribute(this.node, "step");
+			const step = parseNumber(stepAttribute ?? this.options.step, NaN);
+			this.#step = step > 0 ? step : null;
+			this.#precision = Math.max(getDecimalPlaces(this.#min), getDecimalPlaces(this.#max), this.#step === null ? 0 : getDecimalPlaces(this.#step));
+			this.#displayOnly = Boolean(this.options.displayOnly || $.getProperty(this.node, "readOnly"));
+			const focused = $.is(this.node, ":focus");
+			this.#render();
+			this.#refresh();
+			this.#refreshDisabled();
+			this.#events();
+			if (focused) $.focus(this.#container);
+		} catch (error) {
+			this.dispose();
+			throw error;
+		}
 	}
 	/**
 	* Disables the StarRating.
@@ -135,13 +143,14 @@ var StarRating = class extends BaseComponent {
 	}
 	/** @inheritdoc */
 	dispose() {
+		if (!this.node) return;
 		this.#dragging = false;
 		for (const [label, id] of this.#generatedLabelIds || []) if ($.getAttribute(label, "id") === id) $.removeAttribute(label, "id");
 		if (this.#tooltip) this.#tooltip.dispose();
 		$.remove(this.#outerContainer);
 		$.removeEvent(this.node, "change.ui.starrating");
 		$.removeEvent(this.node, "focus.ui.starrating");
-		if (this.#form) $.removeEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
+		if (this.#form && this.#resetHandler) $.removeEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
 		if (this.#hidden) $.addClass(this.node, this.constructor.classes.hide);
 		else $.removeClass(this.node, this.constructor.classes.hide);
 		if (this.#ariaHidden === null) $.removeAttribute(this.node, "aria-hidden");
@@ -356,9 +365,6 @@ var StarRating = class extends BaseComponent {
 	* Renders the StarRating and records input and label attributes for disposal.
 	*/
 	#render() {
-		this.#hidden = $.hasClass(this.node, this.constructor.classes.hide);
-		this.#tabIndex = $.getAttribute(this.node, "tabindex");
-		this.#ariaHidden = $.getAttribute(this.node, "aria-hidden");
 		const labelledBy = /* @__PURE__ */ new Set();
 		const inputLabelledBy = $.getAttribute(this.node, "aria-labelledby");
 		if (inputLabelledBy) {

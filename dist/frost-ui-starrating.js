@@ -134,28 +134,36 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		*/
 		constructor(node, options) {
 			super(node, options);
-			this.#form = this.node.form;
-			const configuredStars = parseNumber(this.options.stars, 5);
-			this.#stars = Math.max(1, Math.trunc(configuredStars));
-			const minAttribute = _fr0st_query.default.getAttribute(this.node, "min");
-			const optionMin = parseNumber(this.options.min, 0);
-			const configuredMin = parseNumber(minAttribute, optionMin);
-			this.#min = _fr0st_query.default._clamp(configuredMin, 0, this.#stars);
-			const maxAttribute = _fr0st_query.default.getAttribute(this.node, "max");
-			const optionMax = parseNumber(this.options.max, this.#stars);
-			const configuredMax = parseNumber(maxAttribute, optionMax);
-			this.#max = _fr0st_query.default._clamp(configuredMax, this.#min, this.#stars);
-			const stepAttribute = _fr0st_query.default.getAttribute(this.node, "step");
-			const step = parseNumber(stepAttribute ?? this.options.step, NaN);
-			this.#step = step > 0 ? step : null;
-			this.#precision = Math.max(getDecimalPlaces(this.#min), getDecimalPlaces(this.#max), this.#step === null ? 0 : getDecimalPlaces(this.#step));
-			this.#displayOnly = Boolean(this.options.displayOnly || _fr0st_query.default.getProperty(this.node, "readOnly"));
-			const focused = _fr0st_query.default.is(this.node, ":focus");
-			this.#render();
-			this.#refresh();
-			this.#refreshDisabled();
-			this.#events();
-			if (focused) _fr0st_query.default.focus(this.#container);
+			try {
+				this.#form = this.node.form;
+				this.#hidden = _fr0st_query.default.hasClass(this.node, this.constructor.classes.hide);
+				this.#tabIndex = _fr0st_query.default.getAttribute(this.node, "tabindex");
+				this.#ariaHidden = _fr0st_query.default.getAttribute(this.node, "aria-hidden");
+				const configuredStars = parseNumber(this.options.stars, 5);
+				this.#stars = Math.max(1, Math.trunc(configuredStars));
+				const minAttribute = _fr0st_query.default.getAttribute(this.node, "min");
+				const optionMin = parseNumber(this.options.min, 0);
+				const configuredMin = parseNumber(minAttribute, optionMin);
+				this.#min = _fr0st_query.default._clamp(configuredMin, 0, this.#stars);
+				const maxAttribute = _fr0st_query.default.getAttribute(this.node, "max");
+				const optionMax = parseNumber(this.options.max, this.#stars);
+				const configuredMax = parseNumber(maxAttribute, optionMax);
+				this.#max = _fr0st_query.default._clamp(configuredMax, this.#min, this.#stars);
+				const stepAttribute = _fr0st_query.default.getAttribute(this.node, "step");
+				const step = parseNumber(stepAttribute ?? this.options.step, NaN);
+				this.#step = step > 0 ? step : null;
+				this.#precision = Math.max(getDecimalPlaces(this.#min), getDecimalPlaces(this.#max), this.#step === null ? 0 : getDecimalPlaces(this.#step));
+				this.#displayOnly = Boolean(this.options.displayOnly || _fr0st_query.default.getProperty(this.node, "readOnly"));
+				const focused = _fr0st_query.default.is(this.node, ":focus");
+				this.#render();
+				this.#refresh();
+				this.#refreshDisabled();
+				this.#events();
+				if (focused) _fr0st_query.default.focus(this.#container);
+			} catch (error) {
+				this.dispose();
+				throw error;
+			}
 		}
 		/**
 		* Disables the StarRating.
@@ -167,13 +175,14 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		}
 		/** @inheritdoc */
 		dispose() {
+			if (!this.node) return;
 			this.#dragging = false;
 			for (const [label, id] of this.#generatedLabelIds || []) if (_fr0st_query.default.getAttribute(label, "id") === id) _fr0st_query.default.removeAttribute(label, "id");
 			if (this.#tooltip) this.#tooltip.dispose();
 			_fr0st_query.default.remove(this.#outerContainer);
 			_fr0st_query.default.removeEvent(this.node, "change.ui.starrating");
 			_fr0st_query.default.removeEvent(this.node, "focus.ui.starrating");
-			if (this.#form) _fr0st_query.default.removeEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
+			if (this.#form && this.#resetHandler) _fr0st_query.default.removeEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
 			if (this.#hidden) _fr0st_query.default.addClass(this.node, this.constructor.classes.hide);
 			else _fr0st_query.default.removeClass(this.node, this.constructor.classes.hide);
 			if (this.#ariaHidden === null) _fr0st_query.default.removeAttribute(this.node, "aria-hidden");
@@ -388,9 +397,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		* Renders the StarRating and records input and label attributes for disposal.
 		*/
 		#render() {
-			this.#hidden = _fr0st_query.default.hasClass(this.node, this.constructor.classes.hide);
-			this.#tabIndex = _fr0st_query.default.getAttribute(this.node, "tabindex");
-			this.#ariaHidden = _fr0st_query.default.getAttribute(this.node, "aria-hidden");
 			const labelledBy = /* @__PURE__ */ new Set();
 			const inputLabelledBy = _fr0st_query.default.getAttribute(this.node, "aria-labelledby");
 			if (inputLabelledBy) {

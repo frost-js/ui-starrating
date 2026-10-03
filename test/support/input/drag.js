@@ -1,12 +1,12 @@
 /**
- * Dispatches a mouse or synthetic touch event in the browser for the rating slider.
- * @param {object} options The event options.
- * @param {'mouse'|'touch'} options.pointer The pointer type.
+ * Dispatches a synthetic mouse or touch drag event on the rating control.
+ * @param {object} options The drag event options.
+ * @param {'mouse'|'touch'} options.pointer The input type.
  * @param {'start'|'move'|'end'} options.phase The drag phase.
- * @param {number} options.fraction The horizontal position as a fraction of the slider width.
+ * @param {number} options.fraction The horizontal position as a fraction of the control.
  */
 export function dispatchDragEvent({ pointer, phase, fraction }) {
-    const slider = document.querySelector('.starrating');
+    const slider = $.findOne('.starrating');
     const rect = slider.getBoundingClientRect();
     const x = rect.left + (rect.width * fraction);
     const y = rect.top + (rect.height / 2);

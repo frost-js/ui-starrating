@@ -2,7 +2,7 @@ import { expect, test } from '#test';
 
 test.describe('StarRating layout', () => {
     test.beforeEach(async ({ page }) => {
-        await page.evaluate((_) => {
+        await page.evaluate(() => {
             $.setHtml(document.body, '<input id="rating" type="number">');
         });
     });
@@ -30,7 +30,7 @@ test.describe('StarRating layout', () => {
 
     test('renders a visible focus ring and UI-managed reduced motion', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.evaluate((_) => {
+        await page.evaluate(() => {
             UI.StarRating.init($.findOne('#rating'), { tooltip: false });
         });
 
@@ -45,7 +45,7 @@ test.describe('StarRating layout', () => {
     });
 
     test('anchors fill and pointer values to the inline start in RTL', async ({ page }) => {
-        await page.evaluate((_) => {
+        await page.evaluate(() => {
             $.setAttribute('#rating', { dir: 'rtl' });
             $.setValue('#rating', 2);
             UI.StarRating.init($.findOne('#rating'), { tooltip: false });
@@ -69,7 +69,7 @@ test.describe('StarRating layout', () => {
     });
 
     test('handles hidden or zero-width layout without invalid styles', async ({ page }) => {
-        await page.evaluate((_) => {
+        await page.evaluate(() => {
             $.setHtml(
                 document.body,
                 '<div hidden><input id="rating" type="number"></div>',

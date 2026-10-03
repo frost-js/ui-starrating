@@ -1,9 +1,9 @@
 import { expect, test } from '#test';
-import { dispatchDragEvent } from '../setup/drag.js';
+import { dispatchDragEvent } from '../support/input/drag.js';
 
 test.describe('StarRating', () => {
     test.beforeEach(async ({ page }) => {
-        await page.evaluate((_) => {
+        await page.evaluate(() => {
             $.setHtml(
                 document.body,
                 '<input id="rating" type="number"><input id="rating2" type="number">',
@@ -16,7 +16,7 @@ test.describe('StarRating', () => {
             { name: 'class', init: () => UI.StarRating.init($.findOne('#rating'), { tooltip: false }) },
             { name: 'QuerySet', init: () => $('#rating').starrating({ tooltip: false }) },
         ]) {
-            test(`creates a StarRating (${name})`, async ({ page }) => {
+            test(`creates and registers a StarRating (${name})`, async ({ page }) => {
                 const instance = await page.evaluateHandle(init);
                 expect(await instance.evaluate((value) => value instanceof UI.StarRating)).toBe(true);
                 expect(await instance.evaluate((value) => $.getData('#rating', 'starrating') === value)).toBe(true);
@@ -25,21 +25,21 @@ test.describe('StarRating', () => {
         }
 
         test('creates multiple StarRatings (QuerySet)', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $('input').starrating({ tooltip: false });
             });
             await expect(page.locator('.starrating')).toHaveCount(2);
         });
 
         test('returns the first StarRating (QuerySet)', async ({ page }) => {
-            expect(await page.evaluate((_) => {
+            expect(await page.evaluate(() => {
                 const first = $('input').starrating({ tooltip: false });
                 return first === $.getData('#rating', 'starrating');
             })).toBe(true);
         });
 
         test('reuses an existing instance and its resolved options', async ({ page }) => {
-            expect(await page.evaluate((_) => {
+            expect(await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 const first = UI.StarRating.init(input, {
                     stars: 7,
@@ -56,7 +56,7 @@ test.describe('StarRating', () => {
         });
 
         test('exposes the input and frozen default options', async ({ page }) => {
-            expect(await page.evaluate((_) => {
+            expect(await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 const component = UI.StarRating.init(input);
                 const { ratingText, ...options } = component.options;
@@ -87,7 +87,7 @@ test.describe('StarRating', () => {
         });
 
         test('resolves data attributes', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 $.setDataset(input, {
                     uiAnimate: false,
@@ -110,14 +110,14 @@ test.describe('StarRating', () => {
             await expect(slider).toHaveAttribute('aria-readonly', 'true');
             await expect(page.locator('.starrating-outline > svg')).toHaveCount(7);
             await expect(page.locator('.starrating-animate')).toHaveCount(0);
-            expect(await page.evaluate((_) =>
+            expect(await page.evaluate(() =>
                 $.getData('#rating', 'starrating').options.hover)).toBe(false);
-            expect(await page.evaluate((_) =>
+            expect(await page.evaluate(() =>
                 $.getData('#rating', 'starrating').options.step)).toBe(.5);
         });
 
         test('constructor options override data attributes', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 $.setDataset(input, {
                     uiDisplayOnly: true,
@@ -146,23 +146,24 @@ test.describe('StarRating', () => {
 
         test.describe('failed initialization', () => {
             test.beforeEach(async ({ page }) => {
-                await page.evaluate((_) => {
-                    document.body.innerHTML =
+                await page.evaluate(() => {
+                    $.setHtml(document.body,
                         '<form id="lifecycle-form"><label for="lifecycle-input">Label</label>' +
-                        '<input id="lifecycle-input" tabindex="7" aria-hidden="false" aria-describedby="hint" type="number"></form>';
+                        '<input id="lifecycle-input" tabindex="7" aria-hidden="false" aria-describedby="hint" type="number"></form>',
+                    );
                     window.resetCalls = 0;
-                    $.addEvent('#lifecycle-form', 'reset.ui.starrating', (_) => window.resetCalls++);
+                    $.addEvent('#lifecycle-form', 'reset.ui.starrating', () => window.resetCalls++);
                 });
             });
 
             test('rolls back a rating text failure', async ({ page }) => {
-                await expect(page.evaluate((_) =>
-                    UI.StarRating.init($.findOne('#lifecycle-input'), { ratingText: (_) => {
+                await expect(page.evaluate(() =>
+                    UI.StarRating.init($.findOne('#lifecycle-input'), { ratingText: () => {
                         throw new Error('Rating text failed');
                     } }),
                 )).rejects.toThrow();
 
-                expect(await page.evaluate((_) => $.hasData('#lifecycle-input', 'starrating'))).toBe(false);
+                expect(await page.evaluate(() => $.hasData('#lifecycle-input', 'starrating'))).toBe(false);
                 await expect(page.locator('#lifecycle-input')).not.toHaveClass(/\bvisually-hidden\b/);
                 await expect(page.locator('#lifecycle-input')).toHaveAttribute('tabindex', '7');
                 await expect(page.locator('#lifecycle-input')).toHaveAttribute('aria-hidden', 'false');
@@ -170,10 +171,10 @@ test.describe('StarRating', () => {
                 await expect(page.locator('#lifecycle-form > label')).not.toHaveAttribute('id');
                 await expect(page.locator('#lifecycle-form > *')).toHaveCount(2);
 
-                await page.evaluate((_) => $.triggerEvent('#lifecycle-form', 'reset.ui.starrating'));
-                expect(await page.evaluate((_) => window.resetCalls)).toBe(1);
+                await page.evaluate(() => $.triggerEvent('#lifecycle-form', 'reset.ui.starrating'));
+                expect(await page.evaluate(() => window.resetCalls)).toBe(1);
 
-                expect(await page.evaluate((_) => {
+                expect(await page.evaluate(() => {
                     const node = $.findOne('#lifecycle-input');
                     const instance = UI.StarRating.init(node);
                     return $.getData(node, 'starrating') === instance;
@@ -184,7 +185,7 @@ test.describe('StarRating', () => {
 
     test.describe('#dispose', () => {
         test('ignores repeated disposal after reinitialization', async ({ page }) => {
-            expect(await page.evaluate((_) => {
+            expect(await page.evaluate(() => {
                 const node = $.findOne('#rating');
                 const first = UI.StarRating.init(node);
                 first.dispose();
@@ -199,7 +200,7 @@ test.describe('StarRating', () => {
             { name: 'QuerySet', dispose: () => $('#rating').starrating('dispose') },
         ]) {
             test(`removes the StarRating and restores the original input (${name})`, async ({ page }) => {
-                const instance = await page.evaluateHandle((_) => {
+                const instance = await page.evaluateHandle(() => {
                     $.setHtml(
                         document.body,
                         '<input class="existing" id="rating" tabindex="4" type="number">',
@@ -216,14 +217,14 @@ test.describe('StarRating', () => {
                 await expect(input).toHaveClass('existing runtime');
                 await expect(input).toHaveAttribute('tabindex', '4');
                 await expect(page.locator('.starrating')).toHaveCount(0);
-                expect(await page.evaluate((_) => $.hasData('#rating', 'starrating'))).toBe(false);
+                expect(await page.evaluate(() => $.hasData('#rating', 'starrating'))).toBe(false);
                 expect(await instance.evaluate((value) => value.node)).toBeNull();
                 expect(await instance.evaluate((value) => value.options)).toBeNull();
             });
         }
 
         test('restores existing hidden and absent tabindex state', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setHtml(
                     document.body,
                     '<input class="visually-hidden existing" id="rating" type="number">',
@@ -240,16 +241,16 @@ test.describe('StarRating', () => {
         for (const ariaHidden of [null, 'false', 'true']) {
             test(`restores original aria-hidden ${ariaHidden ?? 'absence'} after disposal`, async ({ page }) => {
                 await page.evaluate((ariaHidden) => {
-                    const input = document.querySelector('#rating');
+                    const input = $.findOne('#rating');
                     if (ariaHidden !== null) {
-                        input.setAttribute('aria-hidden', ariaHidden);
+                        $.setAttribute(input, 'aria-hidden', ariaHidden);
                     }
                     UI.StarRating.init(input, { tooltip: false });
                 }, ariaHidden);
 
                 const input = page.locator('#rating');
                 await expect(input).toHaveAttribute('aria-hidden', 'true');
-                await page.evaluate((_) => $.getData('#rating', 'starrating').dispose());
+                await page.evaluate(() => $.getData('#rating', 'starrating').dispose());
 
                 if (ariaHidden === null) {
                     await expect(input).not.toHaveAttribute('aria-hidden');
@@ -260,10 +261,11 @@ test.describe('StarRating', () => {
         }
 
         test('restores owned label IDs without removing runtime IDs', async ({ page }) => {
-            await page.evaluate((_) => {
-                $.setHtml(
-                    document.body,
-                    '<label>Generated <input id="rating" type="number"></label><label id="existing" for="rating">Existing</label>',
+            await page.evaluate(() => {
+                $.setHtml(document.body,
+                    '<label>Generated ' +
+                    '<input id="rating" type="number"></label>' +
+                    '<label id="existing" for="rating">Existing</label>',
                 );
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false });
             });
@@ -272,21 +274,21 @@ test.describe('StarRating', () => {
             await expect(labels.first()).toHaveAttribute('id', /^starrating-label/);
             await expect(labels.nth(1)).toHaveAttribute('id', 'existing');
 
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 input.labels[0].id = 'runtime-label';
                 $.getData(input, 'starrating').dispose();
             });
             await expect(labels.first()).toHaveAttribute('id', 'runtime-label');
 
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 input.labels[0].removeAttribute('id');
                 UI.StarRating.init(input, { tooltip: false });
             });
             await expect(labels.first()).toHaveAttribute('id', /^starrating-label/);
 
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.getData('#rating', 'starrating').dispose();
             });
             await expect(labels.first()).not.toHaveAttribute('id');
@@ -294,7 +296,7 @@ test.describe('StarRating', () => {
         });
 
         test('allows repeated disposal of the same instance', async ({ page }) => {
-            expect(await page.evaluate((_) => {
+            expect(await page.evaluate(() => {
                 const component = UI.StarRating.init($.findOne('#rating'), { tooltip: false });
                 component.dispose();
                 component.dispose();
@@ -310,7 +312,7 @@ test.describe('StarRating', () => {
         });
 
         test('can reinitialize after disposal', async ({ page }) => {
-            expect(await page.evaluate((_) => {
+            expect(await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 const first = UI.StarRating.init(input, { tooltip: false });
                 first.dispose();
@@ -326,7 +328,7 @@ test.describe('StarRating', () => {
         });
 
         test('disposes automatically when the original input is removed', async ({ page }) => {
-            const instance = await page.evaluateHandle((_) => {
+            const instance = await page.evaluateHandle(() => {
                 const input = $.findOne('#rating');
                 const component = UI.StarRating.init(input, { tooltip: false });
                 $.remove(input);
@@ -342,7 +344,7 @@ test.describe('StarRating', () => {
         test('cleans up an active drag and visible tooltip safely', async ({ page }) => {
             const errors = [];
             page.on('pageerror', (error) => errors.push(error.message));
-            const instance = await page.evaluateHandle((_) => {
+            const instance = await page.evaluateHandle(() => {
                 const input = $.findOne('#rating');
                 const component = UI.StarRating.init(input);
                 const slider = $.findOne('.starrating');
@@ -376,7 +378,7 @@ test.describe('StarRating', () => {
             { name: 'QuerySet', action: () => $('#rating').starrating('disable') },
         ]) {
             test(`disables the StarRating (${name})`, async ({ page }) => {
-                const instance = await page.evaluateHandle((_) => {
+                const instance = await page.evaluateHandle(() => {
                     const input = $.findOne('#rating');
                     return UI.StarRating.init(input, { tooltip: false });
                 });
@@ -391,7 +393,7 @@ test.describe('StarRating', () => {
         }
 
         test('ignores user interaction when disabled', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setValue('#rating', 2);
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false }).disable();
                 const slider = $.findOne('.starrating');
@@ -417,11 +419,11 @@ test.describe('StarRating', () => {
         });
 
         test('restores the committed rating when disabled during a hover preview', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setValue('#rating', 2);
                 UI.StarRating.init($.findOne('#rating'));
                 window.disableChanges = 0;
-                $.addEvent('#rating', 'change.ui.starrating', (_) => window.disableChanges++);
+                $.addEvent('#rating', 'change.ui.starrating', () => window.disableChanges++);
             });
 
             const slider = page.locator('.starrating');
@@ -434,7 +436,7 @@ test.describe('StarRating', () => {
             await expect(filled).toHaveAttribute('style', /width: 100%/);
             await expect(slider).toHaveAttribute('data-ui-title', '5 stars');
 
-            await page.evaluate((_) => $.getData('#rating', 'starrating').disable());
+            await page.evaluate(() => $.getData('#rating', 'starrating').disable());
 
             await expect(page.locator('#rating')).toBeDisabled();
             await expect(page.locator('#rating')).toHaveValue('2');
@@ -444,7 +446,7 @@ test.describe('StarRating', () => {
 
             await page.mouse.move(box.x + box.width + 20, box.y + box.height + 20);
             await expect(filled).toHaveAttribute('style', /width: 40%/);
-            expect(await page.evaluate((_) => window.disableChanges)).toBe(0);
+            expect(await page.evaluate(() => window.disableChanges)).toBe(0);
         });
     });
 
@@ -454,7 +456,7 @@ test.describe('StarRating', () => {
             { name: 'QuerySet', action: () => $('#rating').starrating('enable') },
         ]) {
             test(`enables the StarRating (${name})`, async ({ page }) => {
-                const instance = await page.evaluateHandle((_) => {
+                const instance = await page.evaluateHandle(() => {
                     const input = $.findOne('#rating');
                     $.setAttribute(input, { disabled: true });
                     return UI.StarRating.init(input, { tooltip: false });
@@ -497,7 +499,7 @@ test.describe('StarRating', () => {
             { name: 'QuerySet', setValue: () => $('#rating').starrating('setValue', 3) },
         ]) {
             test(`sets the value (${name})`, async ({ page }) => {
-                const instance = await page.evaluateHandle((_) =>
+                const instance = await page.evaluateHandle(() =>
                     UI.StarRating.init($.findOne('#rating'), { tooltip: false }));
                 await page.evaluate(setValue, instance);
 
@@ -526,7 +528,7 @@ test.describe('StarRating', () => {
 
     test.describe('input attributes', () => {
         test('renders the component structure and hides the input', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false });
             });
 
@@ -545,9 +547,13 @@ test.describe('StarRating', () => {
         for (const focused of [false, true]) {
             test(`exposes one accessible control when initialized ${focused ? 'focused' : 'unfocused'}`, async ({ page }) => {
                 await page.evaluate((focused) => {
-                    document.body.innerHTML = '<button>Other control</button><label for="rating">Rating</label><input id="rating" type="number" value="2">';
-                    const input = document.querySelector('#rating');
-                    const focusTarget = focused ? input : document.querySelector('button');
+                    $.setHtml(document.body,
+                        '<button>Other control</button>' +
+                        '<label for="rating">Rating</label>' +
+                        '<input id="rating" type="number" value="2">',
+                    );
+                    const input = $.findOne('#rating');
+                    const focusTarget = focused ? input : $.findOne('button');
                     focusTarget.focus();
                     UI.StarRating.init(input, { tooltip: false });
                 }, focused);
@@ -563,7 +569,7 @@ test.describe('StarRating', () => {
                 await expect(control).toBeFocused();
                 await expect(page.getByRole('spinbutton')).toHaveCount(0);
 
-                await page.evaluate((_) => $.getData('#rating', 'starrating').dispose());
+                await page.evaluate(() => $.getData('#rating', 'starrating').dispose());
                 await expect(page.getByRole('slider')).toHaveCount(0);
                 await expect(page.getByRole('spinbutton', { name: 'Rating' })).toHaveCount(1);
                 await expect(page.locator('#rating')).toHaveValue('2');
@@ -571,7 +577,7 @@ test.describe('StarRating', () => {
         }
 
         test('renders default slider ARIA state for an empty value', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false });
             });
 
@@ -590,7 +596,7 @@ test.describe('StarRating', () => {
         });
 
         test('normalizes native attributes without changing frozen options', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setHtml(
                     document.body,
                     '<input id="rating" type="number" min=".1" max="2.1" step=".25" value=".2" readonly required>',
@@ -612,16 +618,16 @@ test.describe('StarRating', () => {
             await expect(slider).toHaveAttribute('aria-valuenow', '0.35');
             await expect(slider).toHaveAttribute('aria-required', 'true');
             await expect(slider).toHaveAttribute('aria-readonly', 'true');
-            expect(await page.evaluate((_) =>
+            expect(await page.evaluate(() =>
                 $.getData('#rating', 'starrating').options.min)).toBe(1);
-            expect(await page.evaluate((_) =>
+            expect(await page.evaluate(() =>
                 $.getData('#rating', 'starrating').options.max)).toBe(4);
-            expect(await page.evaluate((_) =>
+            expect(await page.evaluate(() =>
                 $.getData('#rating', 'starrating').options.step)).toBe(1);
         });
 
         test('falls back from invalid native bounds and handles an invalid step safely', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 $.setAttribute(input, {
                     max: 'invalid',
@@ -642,14 +648,14 @@ test.describe('StarRating', () => {
             await expect(slider).toHaveAttribute('aria-valuemin', '1');
             await expect(slider).toHaveAttribute('aria-valuemax', '4');
 
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.getData('#rating', 'starrating').setValue(1.234);
             });
             await expect(page.locator('#rating')).toHaveValue('1.234');
         });
 
         test('inherits an explicit aria-label when no labels exist', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setAttribute('#rating', { 'aria-label': 'Product rating' });
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false });
             });
@@ -662,10 +668,12 @@ test.describe('StarRating', () => {
         });
 
         test('combines existing, wrapping, and multiple label references', async ({ page }) => {
-            await page.evaluate((_) => {
-                $.setHtml(
-                    document.body,
-                    '<span id="description">Description</span><label id="wrapper">Wrapped <input id="rating" type="number" aria-label="Fallback" aria-labelledby="description"></label><label id="external" for="rating">External</label>',
+            await page.evaluate(() => {
+                $.setHtml(document.body,
+                    '<span id="description">Description</span>' +
+                    '<label id="wrapper">Wrapped ' +
+                    '<input id="rating" type="number" aria-label="Fallback" aria-labelledby="description"></label>' +
+                    '<label id="external" for="rating">External</label>',
                 );
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false });
             });
@@ -679,15 +687,15 @@ test.describe('StarRating', () => {
         });
 
         test('generates safe IDs for every unlabelled associated label', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setHtml(
                     document.body,
                     '<label>First</label><label>Second</label><input type="number">',
                 );
                 const input = $.findOne('input');
-                input.id = 'rating"][data-invalid="';
+                $.setProperty(input, 'id', 'rating"][data-invalid="');
                 for (const label of $.find('label')) {
-                    label.htmlFor = input.id;
+                    $.setProperty(label, 'htmlFor', $.getProperty(input, 'id'));
                 }
                 UI.StarRating.init(input, { tooltip: false });
             });
@@ -709,7 +717,7 @@ test.describe('StarRating', () => {
 
     test.describe('events', () => {
         test('normalizes external input changes without emitting another change', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 UI.StarRating.init(input, {
                     min: .1,
@@ -717,18 +725,18 @@ test.describe('StarRating', () => {
                     tooltip: false,
                 });
                 window.changeCount = 0;
-                input.addEventListener('change', (_) => window.changeCount++);
+                input.addEventListener('change', () => window.changeCount++);
                 input.value = '.24';
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             });
 
             await expect(page.locator('#rating')).toHaveValue('0.3');
             await expect(page.locator('.starrating')).toHaveAttribute('aria-valuenow', '0.3');
-            expect(await page.evaluate((_) => window.changeCount)).toBe(1);
+            expect(await page.evaluate(() => window.changeCount)).toBe(1);
         });
 
         test('emits one namespaced change for each distinct normalized value', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 const input = $.findOne('#rating');
                 const component = UI.StarRating.init(input, { tooltip: false });
                 window.changeCount = 0;
@@ -747,16 +755,16 @@ test.describe('StarRating', () => {
             });
 
             await expect(page.locator('#rating')).toHaveValue('3');
-            expect(await page.evaluate((_) => window.changeCount)).toBe(2);
-            expect(await page.evaluate((_) => window.lastChangeNamespace)).toBe('ui.starrating');
-            expect(await page.evaluate((_) => window.lastChangeSkipUpdate)).toBe(true);
+            expect(await page.evaluate(() => window.changeCount)).toBe(2);
+            expect(await page.evaluate(() => window.lastChangeNamespace)).toBe('ui.starrating');
+            expect(await page.evaluate(() => window.lastChangeSkipUpdate)).toBe(true);
         });
     });
 
     test.describe('user events', () => {
         test.describe('click', () => {
             test('sets a value with a primary mouse click', async ({ page }) => {
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     UI.StarRating.init($.findOne('#rating'), { tooltip: false });
                 });
 
@@ -769,7 +777,7 @@ test.describe('StarRating', () => {
             });
 
             test('ignores secondary and invalid pointer input', async ({ page }) => {
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     const input = $.findOne('#rating');
                     UI.StarRating.init(input, { tooltip: false });
                     const slider = $.findOne('.starrating');
@@ -804,7 +812,7 @@ test.describe('StarRating', () => {
                 { key: 'Home', value: '0' },
             ]) {
                 test(`handles ${key} and prevents its default action`, async ({ page }) => {
-                    await page.evaluate((_) => {
+                    await page.evaluate(() => {
                         $.setValue('#rating', 2);
                         UI.StarRating.init($.findOne('#rating'), { tooltip: false });
                         $.findOne('.starrating').addEventListener('keydown', (event) => {
@@ -814,12 +822,12 @@ test.describe('StarRating', () => {
 
                     await page.locator('.starrating').press(key);
                     await expect(page.locator('#rating')).toHaveValue(value);
-                    expect(await page.evaluate((_) => window.keyDefaultPrevented)).toBe(true);
+                    expect(await page.evaluate(() => window.keyDefaultPrevented)).toBe(true);
                 });
             }
 
             test('moves by at least one step with Page keys when the step exceeds one', async ({ page }) => {
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     $.setAttribute('#rating', { step: '2' });
                     $.setValue('#rating', 4);
                     UI.StarRating.init($.findOne('#rating'), { tooltip: false });
@@ -842,26 +850,27 @@ test.describe('StarRating', () => {
             });
 
             test('keeps the page position for handled slider keys', async ({ page }) => {
-                await page.evaluate((_) => {
-                    $.setHtml(
-                        document.body,
-                        '<div style="height: 1200px"></div><input id="rating" type="number" value="2"><div style="height: 1200px"></div>',
+                await page.evaluate(() => {
+                    $.setHtml(document.body,
+                        '<div style="height: 1200px"></div>' +
+                        '<input id="rating" type="number" value="2">' +
+                        '<div style="height: 1200px"></div>',
                     );
                     UI.StarRating.init($.findOne('#rating'), { tooltip: false });
                 });
 
                 const slider = page.locator('.starrating');
                 await slider.focus();
-                await page.evaluate((_) => window.scrollTo(0, 1000));
-                await expect.poll(async (_) =>
-                    page.evaluate((_) => window.scrollY)).toBe(1000);
-                const initialScroll = await page.evaluate((_) => window.scrollY);
+                await page.evaluate(() => window.scrollTo(0, 1000));
+                await expect.poll(async () =>
+                    page.evaluate(() => window.scrollY)).toBe(1000);
+                const initialScroll = await page.evaluate(() => window.scrollY);
                 await slider.press('ArrowDown');
-                expect(await page.evaluate((_) => window.scrollY)).toBe(initialScroll);
+                expect(await page.evaluate(() => window.scrollY)).toBe(initialScroll);
             });
 
             test('uses direction-aware horizontal keyboard behavior in RTL', async ({ page }) => {
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     $.setAttribute('#rating', { dir: 'rtl' });
                     $.setValue('#rating', 2);
                     UI.StarRating.init($.findOne('#rating'), { tooltip: false });
@@ -879,7 +888,7 @@ test.describe('StarRating', () => {
 
         test.describe('focus', () => {
             test('forwards focus from the hidden input', async ({ page }) => {
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     UI.StarRating.init($.findOne('#rating'), { tooltip: false });
                     $.focus('#rating');
                 });
@@ -890,7 +899,7 @@ test.describe('StarRating', () => {
 
         test.describe('drag', () => {
             test('drags with the mouse in both directions', async ({ page }) => {
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     UI.StarRating.init($.findOne('#rating'), { tooltip: false });
                 });
 
@@ -911,7 +920,7 @@ test.describe('StarRating', () => {
             });
 
             test('drags with touch and prevents handled touch movement', async ({ page }) => {
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     const input = $.findOne('#rating');
                     UI.StarRating.init(input, { tooltip: false });
                     const slider = $.findOne('.starrating');
@@ -940,7 +949,7 @@ test.describe('StarRating', () => {
                 });
 
                 await expect(page.locator('#rating')).toHaveValue('4');
-                expect(await page.evaluate((_) => window.touchMovePrevented)).toBe(true);
+                expect(await page.evaluate(() => window.touchMovePrevented)).toBe(true);
                 await expect(page.locator('.starrating-filled')).toHaveCSS(
                     'transition-property',
                     'width',
@@ -949,30 +958,30 @@ test.describe('StarRating', () => {
 
             for (const pointer of ['mouse', 'touch']) {
                 test(`disabling ends a ${pointer} drag and preserves the committed value`, async ({ page }) => {
-                    await page.evaluate((_) => {
+                    await page.evaluate(() => {
                         $.setAttribute('#rating', { step: '.5', value: '2' });
                         UI.StarRating.init($.findOne('#rating'));
                         window.interruptedChanges = 0;
-                        $.addEvent('#rating', 'change.ui.starrating', (_) => window.interruptedChanges++);
+                        $.addEvent('#rating', 'change.ui.starrating', () => window.interruptedChanges++);
                     });
                     await page.evaluate(dispatchDragEvent, { pointer, phase: 'start', fraction: .1 });
                     await page.evaluate(dispatchDragEvent, { pointer, phase: 'move', fraction: .5 });
-                    await page.evaluate((_) => window.interruptedChanges = 0);
-                    await page.evaluate((_) => $.getData('#rating', 'starrating').disable());
+                    await page.evaluate(() => window.interruptedChanges = 0);
+                    await page.evaluate(() => $.getData('#rating', 'starrating').disable());
 
                     await expect(page.locator('#rating')).toBeDisabled();
                     await expect(page.locator('#rating')).toHaveValue('2.5');
                     await expect(page.locator('.starrating')).toHaveAttribute('aria-valuenow', '2.5');
-                    expect(await page.locator('.starrating-filled').evaluate((node) => node.style.transition)).toBe('');
+                    expect(await page.locator('.starrating-filled').evaluate((node) => $.getStyle(node, 'transition'))).toBe('');
                     await page.locator('#rating2').focus();
                     await expect(page.locator('.tooltip')).toHaveCount(0);
 
                     await page.evaluate(dispatchDragEvent, { pointer, phase: 'move', fraction: .9 });
                     await page.evaluate(dispatchDragEvent, { pointer, phase: 'end', fraction: .9 });
                     await expect(page.locator('#rating')).toHaveValue('2.5');
-                    expect(await page.evaluate((_) => window.interruptedChanges)).toBe(0);
+                    expect(await page.evaluate(() => window.interruptedChanges)).toBe(0);
 
-                    await page.evaluate((_) => $.getData('#rating', 'starrating').enable());
+                    await page.evaluate(() => $.getData('#rating', 'starrating').enable());
                     await page.locator('.starrating').press('ArrowUp');
                     await expect(page.locator('#rating')).toHaveValue('3');
                 });
@@ -981,15 +990,15 @@ test.describe('StarRating', () => {
             test('cancels drag startup when a focus handler calls disable', async ({ page }) => {
                 const errors = [];
                 page.on('pageerror', (error) => errors.push(error.message));
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     const input = $.findOne('#rating');
                     $.setAttribute(input, { step: '.5', value: '2' });
                     const component = UI.StarRating.init(input, { tooltip: false });
                     const slider = $.findOne('.starrating');
                     const rect = slider.getBoundingClientRect();
                     window.focusChanges = 0;
-                    input.addEventListener('change', (_) => window.focusChanges++);
-                    slider.addEventListener('focus', (_) => component.disable(), { once: true });
+                    input.addEventListener('change', () => window.focusChanges++);
+                    slider.addEventListener('focus', () => component.disable(), { once: true });
                     slider.dispatchEvent(new MouseEvent('mousedown', {
                         button: 0,
                         clientX: rect.left + (rect.width * .9),
@@ -1001,23 +1010,23 @@ test.describe('StarRating', () => {
                 await expect(page.locator('#rating')).toHaveValue('2');
                 await expect(page.locator('#rating')).toBeDisabled();
                 await expect(page.locator('.starrating')).toHaveAttribute('aria-valuenow', '2');
-                expect(await page.locator('.starrating-filled').evaluate((node) => node.style.transition)).toBe('');
-                expect(await page.evaluate((_) => window.focusChanges)).toBe(0);
+                expect(await page.locator('.starrating-filled').evaluate((node) => $.getStyle(node, 'transition'))).toBe('');
+                expect(await page.evaluate(() => window.focusChanges)).toBe(0);
                 expect(errors).toEqual([]);
             });
 
             test('cancels drag startup when a focus handler calls dispose', async ({ page }) => {
                 const errors = [];
                 page.on('pageerror', (error) => errors.push(error.message));
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     const input = $.findOne('#rating');
                     $.setAttribute(input, { step: '.5', value: '2' });
                     const component = UI.StarRating.init(input, { tooltip: false });
                     const slider = $.findOne('.starrating');
                     const rect = slider.getBoundingClientRect();
                     window.focusChanges = 0;
-                    input.addEventListener('change', (_) => window.focusChanges++);
-                    slider.addEventListener('focus', (_) => component.dispose(), { once: true });
+                    input.addEventListener('change', () => window.focusChanges++);
+                    slider.addEventListener('focus', () => component.dispose(), { once: true });
                     slider.dispatchEvent(new MouseEvent('mousedown', {
                         button: 0,
                         clientX: rect.left + (rect.width * .9),
@@ -1028,16 +1037,16 @@ test.describe('StarRating', () => {
 
                 await expect(page.locator('#rating')).toHaveValue('2');
                 await expect(page.locator('.starrating')).toHaveCount(0);
-                expect(await page.evaluate((_) => window.focusChanges)).toBe(0);
+                expect(await page.evaluate(() => window.focusChanges)).toBe(0);
                 expect(errors).toEqual([]);
             });
 
             test('does not retain a drag tooltip when a change handler disables the control', async ({ page }) => {
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     const input = $.findOne('#rating');
                     $.setAttribute(input, { step: '.5', value: '2' });
                     const component = UI.StarRating.init(input);
-                    $.addEvent(input, 'change.ui.starrating', (_) => component.disable());
+                    $.addEvent(input, 'change.ui.starrating', () => component.disable());
                     const slider = $.findOne('.starrating');
                     const rect = slider.getBoundingClientRect();
                     slider.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: rect.left + (rect.width * .5) }));
@@ -1047,7 +1056,7 @@ test.describe('StarRating', () => {
                 await expect(page.locator('#rating')).toBeDisabled();
                 await expect(page.locator('#rating')).toHaveValue('2.5');
                 await expect(page.locator('.tooltip')).toHaveCount(0);
-                expect(await page.locator('.starrating-filled').evaluate((node) => node.style.transition)).toBe('');
+                expect(await page.locator('.starrating-filled').evaluate((node) => $.getStyle(node, 'transition'))).toBe('');
             });
         });
     });
@@ -1071,7 +1080,7 @@ test.describe('StarRating', () => {
 
     test.describe('displayOnly option', () => {
         test('renders display-only controls without interaction handlers', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setValue('#rating', 2);
                 UI.StarRating.init($.findOne('#rating'), {
                     displayOnly: true,
@@ -1100,7 +1109,7 @@ test.describe('StarRating', () => {
 
     test.describe('hover option', () => {
         test('previews a hovered rating and restores the committed value on leave', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setValue('#rating', 2);
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false });
             });
@@ -1121,7 +1130,7 @@ test.describe('StarRating', () => {
         });
 
         test('does not preview when hover is false', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setValue('#rating', 2);
                 UI.StarRating.init($.findOne('#rating'), {
                     hover: false,
@@ -1145,7 +1154,7 @@ test.describe('StarRating', () => {
 
     test.describe('min, max, and step options', () => {
         test('clamps and anchors stepped values to the effective minimum', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.init($.findOne('#rating'), {
                     max: 1.1,
                     min: .1,
@@ -1156,19 +1165,19 @@ test.describe('StarRating', () => {
             await expect(page.locator('#rating')).toHaveValue('0.3');
             await expect(page.locator('.starrating')).toHaveAttribute('aria-valuenow', '0.3');
 
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.getData('#rating', 'starrating').setValue(-10);
             });
             await expect(page.locator('#rating')).toHaveValue('0.1');
 
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.getData('#rating', 'starrating').setValue(10);
             });
             await expect(page.locator('#rating')).toHaveValue('1.1');
         });
 
         test('handles decimal exponent precision', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setAttribute('#rating', {
                     min: '1e-7',
                     step: '2e-7',
@@ -1192,7 +1201,7 @@ test.describe('StarRating', () => {
                     $.setAttribute('#rating', { step, value: '2' });
                     UI.StarRating.init($.findOne('#rating'), { tooltip: false });
                     window.tinyStepChanges = 0;
-                    $.addEvent('#rating', 'change.ui.starrating', (_) => window.tinyStepChanges++);
+                    $.addEvent('#rating', 'change.ui.starrating', () => window.tinyStepChanges++);
                 }, step);
 
                 await expect(page.locator('#rating')).toHaveValue('2');
@@ -1200,11 +1209,11 @@ test.describe('StarRating', () => {
                 await expect(page.locator('.starrating')).toHaveAttribute('aria-valuetext', '2 stars');
                 await expect(page.locator('.starrating-filled')).toHaveAttribute('style', /width: 40%/);
 
-                await page.evaluate((_) => $.getData('#rating', 'starrating').setValue(2));
+                await page.evaluate(() => $.getData('#rating', 'starrating').setValue(2));
                 await expect(page.locator('#rating')).toHaveValue('2');
-                expect(await page.evaluate((_) => window.tinyStepChanges)).toBe(0);
+                expect(await page.evaluate(() => window.tinyStepChanges)).toBe(0);
 
-                await page.evaluate((_) => {
+                await page.evaluate(() => {
                     const rating = $.getData('#rating', 'starrating');
                     rating.setValue(3.5);
                     rating.setValue(3.5);
@@ -1214,12 +1223,12 @@ test.describe('StarRating', () => {
                 await expect(page.locator('.starrating')).toHaveAttribute('aria-valuenow', '3.5');
                 await expect(page.locator('.starrating')).toHaveAttribute('aria-valuetext', '3.5 stars');
                 await expect(page.locator('.starrating-filled')).toHaveAttribute('style', /width: 70%/);
-                expect(await page.evaluate((_) => window.tinyStepChanges)).toBe(1);
+                expect(await page.evaluate(() => window.tinyStepChanges)).toBe(1);
             });
         }
 
         test('preserves unrestricted fractional values for step any', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setAttribute('#rating', { step: 'any' });
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false })
                     .setValue(.4444);
@@ -1233,7 +1242,7 @@ test.describe('StarRating', () => {
         });
 
         test('normalizes invalid component configuration safely', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.init($.findOne('#rating'), {
                     max: Number.NaN,
                     min: Number.POSITIVE_INFINITY,
@@ -1252,7 +1261,7 @@ test.describe('StarRating', () => {
 
     test.describe('stars option', () => {
         test('renders a normalized custom star count', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.init($.findOne('#rating'), {
                     stars: 7.9,
                     tooltip: false,
@@ -1267,7 +1276,7 @@ test.describe('StarRating', () => {
 
     test.describe('ratingText option', () => {
         test('updates tooltip and ARIA text with custom rating text', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 const component = UI.StarRating.init($.findOne('#rating'), {
                     ratingText: (rating) => `Score ${rating} of 5`,
                 });
@@ -1284,7 +1293,7 @@ test.describe('StarRating', () => {
 
     test.describe('tooltip option', () => {
         test('shows the current rating text on focus and removes it on blur', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setValue('#rating', 2);
                 UI.StarRating.init($.findOne('#rating'));
             });
@@ -1299,7 +1308,7 @@ test.describe('StarRating', () => {
         });
 
         test('keeps the tooltip visible until every interaction trigger ends', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setValue('#rating', 2);
                 UI.StarRating.init($.findOne('#rating'));
             });
@@ -1315,7 +1324,7 @@ test.describe('StarRating', () => {
         });
 
         test('previews tooltip content without changing accessible committed state', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.setValue('#rating', 2);
                 UI.StarRating.init($.findOne('#rating'));
             });
@@ -1332,7 +1341,7 @@ test.describe('StarRating', () => {
         });
 
         test('does not create tooltip state when disabled by option', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false });
             });
 
@@ -1346,7 +1355,7 @@ test.describe('StarRating', () => {
 
     test.describe('customization', () => {
         test('uses customized defaults', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.defaults.stars = 3;
                 UI.StarRating.defaults.tooltip = false;
                 UI.StarRating.init($.findOne('#rating'));
@@ -1357,7 +1366,7 @@ test.describe('StarRating', () => {
         });
 
         test('uses customized classes', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.classes.animate = 'custom-animate';
                 UI.StarRating.classes.container = 'custom-rating';
                 UI.StarRating.classes.filled = 'custom-filled';
@@ -1374,7 +1383,7 @@ test.describe('StarRating', () => {
         });
 
         test('uses customized icons', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.icons.outline = '<span class="custom-outline-icon">○</span>';
                 UI.StarRating.icons.filled = '<span class="custom-filled-icon">●</span>';
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false });
@@ -1387,7 +1396,7 @@ test.describe('StarRating', () => {
         });
 
         test('uses customized language', async ({ page }) => {
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 UI.StarRating.lang.star = 'point';
                 UI.StarRating.lang.stars = 'points';
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false })
@@ -1397,7 +1406,7 @@ test.describe('StarRating', () => {
             const slider = page.locator('.starrating');
             await expect(slider).toHaveAttribute('aria-valuetext', '1 point');
 
-            await page.evaluate((_) => {
+            await page.evaluate(() => {
                 $.getData('#rating', 'starrating').setValue(2);
             });
             await expect(slider).toHaveAttribute('aria-valuetext', '2 points');

@@ -63,7 +63,7 @@ export default class StarRating extends BaseComponent {
     #dragging = false;
     #filledContainer;
     #form;
-    #generatedLabelIds = new Map;
+    #generatedLabelIds = new Map();
     #hidden;
     #max = 5;
     #min = 0;
@@ -75,7 +75,7 @@ export default class StarRating extends BaseComponent {
     #step = 1;
     #tabIndex;
     #tooltip;
-    #tooltipTriggers = new Set;
+    #tooltipTriggers = new Set();
 
     /**
      * Creates a StarRating.
@@ -271,30 +271,30 @@ export default class StarRating extends BaseComponent {
             $.addEvent(this.#form, 'reset.ui.starrating', this.#resetHandler);
         }
 
-        $.addEvent(this.node, 'focus.ui.starrating', (_) => {
+        $.addEvent(this.node, 'focus.ui.starrating', () => {
             $.focus(this.#container);
         });
 
-        $.addEvent(this.node, 'change.ui.starrating', (e) => {
-            if (!e.skipUpdate) {
+        $.addEvent(this.node, 'change.ui.starrating', (event) => {
+            if (!event.skipUpdate) {
                 this.#refresh();
             }
         });
 
         if (this.options.tooltip) {
-            $.addEvent(this.#container, 'mouseenter.ui.starrating', (_) => {
+            $.addEvent(this.#container, 'mouseenter.ui.starrating', () => {
                 this.#triggerTooltip('hover');
             });
 
-            $.addEvent(this.#container, 'mouseleave.ui.starrating', (_) => {
+            $.addEvent(this.#container, 'mouseleave.ui.starrating', () => {
                 this.#triggerTooltip('hover', false);
             });
 
-            $.addEvent(this.#container, 'focus.ui.starrating', (_) => {
+            $.addEvent(this.#container, 'focus.ui.starrating', () => {
                 this.#triggerTooltip('focus');
             });
 
-            $.addEvent(this.#container, 'blur.ui.starrating', (_) => {
+            $.addEvent(this.#container, 'blur.ui.starrating', () => {
                 this.#triggerTooltip('focus', false);
             });
         }
@@ -303,7 +303,7 @@ export default class StarRating extends BaseComponent {
             return;
         }
 
-        $.addEvent(this.#container, 'keydown.ui.starrating', (e) => {
+        $.addEvent(this.#container, 'keydown.ui.starrating', (event) => {
             if ($.is(this.node, ':disabled')) {
                 return;
             }
@@ -311,7 +311,7 @@ export default class StarRating extends BaseComponent {
             let value = this.getValue() ?? this.#min;
             const step = this.#step ?? 1;
 
-            switch (e.code) {
+            switch (event.code) {
                 case 'ArrowLeft':
                     value += this.#rtl ? step : -step;
                     break;
@@ -340,21 +340,21 @@ export default class StarRating extends BaseComponent {
                     return;
             }
 
-            e.preventDefault();
+            event.preventDefault();
             this.setValue(value);
         });
 
         const dragEvent = $.mouseDragFactory(
-            (e) => {
+            (event) => {
                 if (
                     !this.node ||
-                    (e.type === 'mousedown' && e.button !== 0) ||
+                    (event.type === 'mousedown' && event.button !== 0) ||
                     $.is(this.node, ':disabled')
                 ) {
                     return false;
                 }
 
-                const value = this.#getEventValue(e);
+                const value = this.#getEventValue(event);
 
                 if (value === null) {
                     return false;
@@ -378,27 +378,27 @@ export default class StarRating extends BaseComponent {
 
                 this.#triggerTooltip('drag');
             },
-            (e) => {
+            (event) => {
                 if (!this.node || !this.#dragging) {
                     return;
                 }
 
-                if (e.cancelable) {
-                    e.preventDefault();
+                if (event.cancelable) {
+                    event.preventDefault();
                 }
 
-                const value = this.#getEventValue(e);
+                const value = this.#getEventValue(event);
 
                 if (value !== null) {
                     this.setValue(value);
                 }
             },
-            (e) => {
+            (event) => {
                 if (!this.node || !this.#dragging) {
                     return;
                 }
 
-                const value = this.#getEventValue(e);
+                const value = this.#getEventValue(event);
 
                 if (value !== null) {
                     this.setValue(value);
@@ -427,7 +427,7 @@ export default class StarRating extends BaseComponent {
         );
 
         if (this.options.hover) {
-            $.addEvent(this.#container, 'mousemove.ui.starrating', $.debounce((e) => {
+            $.addEvent(this.#container, 'mousemove.ui.starrating', $.debounce((event) => {
                 if (
                     !this.node ||
                     this.#dragging ||
@@ -436,7 +436,7 @@ export default class StarRating extends BaseComponent {
                     return;
                 }
 
-                const value = this.#getEventValue(e);
+                const value = this.#getEventValue(event);
 
                 if (value === null) {
                     return;
@@ -450,7 +450,7 @@ export default class StarRating extends BaseComponent {
                 $.setStyle(this.#filledContainer, { transition: '' });
             }), { passive: true });
 
-            $.addEvent(this.#container, 'mouseleave.ui.starrating', (_) => {
+            $.addEvent(this.#container, 'mouseleave.ui.starrating', () => {
                 if (
                     !this.node ||
                     this.#dragging ||
@@ -466,11 +466,11 @@ export default class StarRating extends BaseComponent {
 
     /**
      * Gets a normalized rating from a pointer event.
-     * @param {MouseEvent|TouchEvent} e The pointer event.
+     * @param {MouseEvent|TouchEvent} event The pointer event.
      * @returns {number|null} The normalized rating, or `null` for invalid coordinates.
      */
-    #getEventValue(e) {
-        const { x } = getPosition(e);
+    #getEventValue(event) {
+        const { x } = getPosition(event);
 
         if (!Number.isFinite(x)) {
             return null;
@@ -565,7 +565,7 @@ export default class StarRating extends BaseComponent {
      * Renders the StarRating and records input and label attributes for disposal.
      */
     #render() {
-        const labelledBy = new Set;
+        const labelledBy = new Set();
         const inputLabelledBy = $.getAttribute(this.node, 'aria-labelledby');
 
         if (inputLabelledBy) {

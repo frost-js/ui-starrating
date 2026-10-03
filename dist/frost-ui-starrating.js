@@ -45,7 +45,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		return Math.max(0, decimals - Number(exponent));
 	}
 	/**
-	* Parses a finite numeric value.
+	* Parses a finite numeric value, using a fallback for missing or invalid input.
 	* @param {*} value The value to parse.
 	* @param {number} fallback The fallback value.
 	* @returns {number} The parsed value or fallback.
@@ -240,32 +240,32 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				};
 				_fr0st_query.default.addEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
 			}
-			_fr0st_query.default.addEvent(this.node, "focus.ui.starrating", (_) => {
+			_fr0st_query.default.addEvent(this.node, "focus.ui.starrating", () => {
 				_fr0st_query.default.focus(this.#container);
 			});
-			_fr0st_query.default.addEvent(this.node, "change.ui.starrating", (e) => {
-				if (!e.skipUpdate) this.#refresh();
+			_fr0st_query.default.addEvent(this.node, "change.ui.starrating", (event) => {
+				if (!event.skipUpdate) this.#refresh();
 			});
 			if (this.options.tooltip) {
-				_fr0st_query.default.addEvent(this.#container, "mouseenter.ui.starrating", (_) => {
+				_fr0st_query.default.addEvent(this.#container, "mouseenter.ui.starrating", () => {
 					this.#triggerTooltip("hover");
 				});
-				_fr0st_query.default.addEvent(this.#container, "mouseleave.ui.starrating", (_) => {
+				_fr0st_query.default.addEvent(this.#container, "mouseleave.ui.starrating", () => {
 					this.#triggerTooltip("hover", false);
 				});
-				_fr0st_query.default.addEvent(this.#container, "focus.ui.starrating", (_) => {
+				_fr0st_query.default.addEvent(this.#container, "focus.ui.starrating", () => {
 					this.#triggerTooltip("focus");
 				});
-				_fr0st_query.default.addEvent(this.#container, "blur.ui.starrating", (_) => {
+				_fr0st_query.default.addEvent(this.#container, "blur.ui.starrating", () => {
 					this.#triggerTooltip("focus", false);
 				});
 			}
 			if (this.#displayOnly) return;
-			_fr0st_query.default.addEvent(this.#container, "keydown.ui.starrating", (e) => {
+			_fr0st_query.default.addEvent(this.#container, "keydown.ui.starrating", (event) => {
 				if (_fr0st_query.default.is(this.node, ":disabled")) return;
 				let value = this.getValue() ?? this.#min;
 				const step = this.#step ?? 1;
-				switch (e.code) {
+				switch (event.code) {
 					case "ArrowLeft":
 						value += this.#rtl ? step : -step;
 						break;
@@ -292,12 +292,12 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 						break;
 					default: return;
 				}
-				e.preventDefault();
+				event.preventDefault();
 				this.setValue(value);
 			});
-			const dragEvent = _fr0st_query.default.mouseDragFactory((e) => {
-				if (!this.node || e.type === "mousedown" && e.button !== 0 || _fr0st_query.default.is(this.node, ":disabled")) return false;
-				const value = this.#getEventValue(e);
+			const dragEvent = _fr0st_query.default.mouseDragFactory((event) => {
+				if (!this.node || event.type === "mousedown" && event.button !== 0 || _fr0st_query.default.is(this.node, ":disabled")) return false;
+				const value = this.#getEventValue(event);
 				if (value === null) return false;
 				this.#dragging = true;
 				_fr0st_query.default.focus(this.#container);
@@ -306,14 +306,14 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				this.setValue(value);
 				if (!this.#dragging) return false;
 				this.#triggerTooltip("drag");
-			}, (e) => {
+			}, (event) => {
 				if (!this.node || !this.#dragging) return;
-				if (e.cancelable) e.preventDefault();
-				const value = this.#getEventValue(e);
+				if (event.cancelable) event.preventDefault();
+				const value = this.#getEventValue(event);
 				if (value !== null) this.setValue(value);
-			}, (e) => {
+			}, (event) => {
 				if (!this.node || !this.#dragging) return;
-				const value = this.#getEventValue(e);
+				const value = this.#getEventValue(event);
 				if (value !== null) this.setValue(value);
 				else this.#refresh();
 				this.#dragging = false;
@@ -327,16 +327,16 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			});
 			_fr0st_query.default.addEvent(this.#container, "mousedown.ui.starrating touchstart.ui.starrating", dragEvent);
 			if (this.options.hover) {
-				_fr0st_query.default.addEvent(this.#container, "mousemove.ui.starrating", _fr0st_query.default.debounce((e) => {
+				_fr0st_query.default.addEvent(this.#container, "mousemove.ui.starrating", _fr0st_query.default.debounce((event) => {
 					if (!this.node || this.#dragging || _fr0st_query.default.is(this.node, ":disabled")) return;
-					const value = this.#getEventValue(e);
+					const value = this.#getEventValue(event);
 					if (value === null) return;
 					_fr0st_query.default.setStyle(this.#filledContainer, { transition: "none" });
 					this.#setDisplayedValue(value, { updateAria: false });
 					_fr0st_query.default.rect(this.#filledContainer);
 					_fr0st_query.default.setStyle(this.#filledContainer, { transition: "" });
 				}), { passive: true });
-				_fr0st_query.default.addEvent(this.#container, "mouseleave.ui.starrating", (_) => {
+				_fr0st_query.default.addEvent(this.#container, "mouseleave.ui.starrating", () => {
 					if (!this.node || this.#dragging || _fr0st_query.default.is(this.node, ":disabled")) return;
 					this.#refresh();
 				});
@@ -344,11 +344,11 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		}
 		/**
 		* Gets a normalized rating from a pointer event.
-		* @param {MouseEvent|TouchEvent} e The pointer event.
+		* @param {MouseEvent|TouchEvent} event The pointer event.
 		* @returns {number|null} The normalized rating, or `null` for invalid coordinates.
 		*/
-		#getEventValue(e) {
-			const { x } = (0, _fr0st_ui.getPosition)(e);
+		#getEventValue(event) {
+			const { x } = (0, _fr0st_ui.getPosition)(event);
 			if (!Number.isFinite(x)) return null;
 			let percentX = _fr0st_query.default.percentX(this.#container, x, { offset: true });
 			if (!Number.isFinite(percentX)) return null;

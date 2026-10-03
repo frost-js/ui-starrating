@@ -13,7 +13,7 @@ function getDecimalPlaces(value) {
 	return Math.max(0, decimals - Number(exponent));
 }
 /**
-* Parses a finite numeric value.
+* Parses a finite numeric value, using a fallback for missing or invalid input.
 * @param {*} value The value to parse.
 * @param {number} fallback The fallback value.
 * @returns {number} The parsed value or fallback.
@@ -208,32 +208,32 @@ var StarRating = class extends BaseComponent {
 			};
 			$.addEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
 		}
-		$.addEvent(this.node, "focus.ui.starrating", (_) => {
+		$.addEvent(this.node, "focus.ui.starrating", () => {
 			$.focus(this.#container);
 		});
-		$.addEvent(this.node, "change.ui.starrating", (e) => {
-			if (!e.skipUpdate) this.#refresh();
+		$.addEvent(this.node, "change.ui.starrating", (event) => {
+			if (!event.skipUpdate) this.#refresh();
 		});
 		if (this.options.tooltip) {
-			$.addEvent(this.#container, "mouseenter.ui.starrating", (_) => {
+			$.addEvent(this.#container, "mouseenter.ui.starrating", () => {
 				this.#triggerTooltip("hover");
 			});
-			$.addEvent(this.#container, "mouseleave.ui.starrating", (_) => {
+			$.addEvent(this.#container, "mouseleave.ui.starrating", () => {
 				this.#triggerTooltip("hover", false);
 			});
-			$.addEvent(this.#container, "focus.ui.starrating", (_) => {
+			$.addEvent(this.#container, "focus.ui.starrating", () => {
 				this.#triggerTooltip("focus");
 			});
-			$.addEvent(this.#container, "blur.ui.starrating", (_) => {
+			$.addEvent(this.#container, "blur.ui.starrating", () => {
 				this.#triggerTooltip("focus", false);
 			});
 		}
 		if (this.#displayOnly) return;
-		$.addEvent(this.#container, "keydown.ui.starrating", (e) => {
+		$.addEvent(this.#container, "keydown.ui.starrating", (event) => {
 			if ($.is(this.node, ":disabled")) return;
 			let value = this.getValue() ?? this.#min;
 			const step = this.#step ?? 1;
-			switch (e.code) {
+			switch (event.code) {
 				case "ArrowLeft":
 					value += this.#rtl ? step : -step;
 					break;
@@ -260,12 +260,12 @@ var StarRating = class extends BaseComponent {
 					break;
 				default: return;
 			}
-			e.preventDefault();
+			event.preventDefault();
 			this.setValue(value);
 		});
-		const dragEvent = $.mouseDragFactory((e) => {
-			if (!this.node || e.type === "mousedown" && e.button !== 0 || $.is(this.node, ":disabled")) return false;
-			const value = this.#getEventValue(e);
+		const dragEvent = $.mouseDragFactory((event) => {
+			if (!this.node || event.type === "mousedown" && event.button !== 0 || $.is(this.node, ":disabled")) return false;
+			const value = this.#getEventValue(event);
 			if (value === null) return false;
 			this.#dragging = true;
 			$.focus(this.#container);
@@ -274,14 +274,14 @@ var StarRating = class extends BaseComponent {
 			this.setValue(value);
 			if (!this.#dragging) return false;
 			this.#triggerTooltip("drag");
-		}, (e) => {
+		}, (event) => {
 			if (!this.node || !this.#dragging) return;
-			if (e.cancelable) e.preventDefault();
-			const value = this.#getEventValue(e);
+			if (event.cancelable) event.preventDefault();
+			const value = this.#getEventValue(event);
 			if (value !== null) this.setValue(value);
-		}, (e) => {
+		}, (event) => {
 			if (!this.node || !this.#dragging) return;
-			const value = this.#getEventValue(e);
+			const value = this.#getEventValue(event);
 			if (value !== null) this.setValue(value);
 			else this.#refresh();
 			this.#dragging = false;
@@ -295,16 +295,16 @@ var StarRating = class extends BaseComponent {
 		});
 		$.addEvent(this.#container, "mousedown.ui.starrating touchstart.ui.starrating", dragEvent);
 		if (this.options.hover) {
-			$.addEvent(this.#container, "mousemove.ui.starrating", $.debounce((e) => {
+			$.addEvent(this.#container, "mousemove.ui.starrating", $.debounce((event) => {
 				if (!this.node || this.#dragging || $.is(this.node, ":disabled")) return;
-				const value = this.#getEventValue(e);
+				const value = this.#getEventValue(event);
 				if (value === null) return;
 				$.setStyle(this.#filledContainer, { transition: "none" });
 				this.#setDisplayedValue(value, { updateAria: false });
 				$.rect(this.#filledContainer);
 				$.setStyle(this.#filledContainer, { transition: "" });
 			}), { passive: true });
-			$.addEvent(this.#container, "mouseleave.ui.starrating", (_) => {
+			$.addEvent(this.#container, "mouseleave.ui.starrating", () => {
 				if (!this.node || this.#dragging || $.is(this.node, ":disabled")) return;
 				this.#refresh();
 			});
@@ -312,11 +312,11 @@ var StarRating = class extends BaseComponent {
 	}
 	/**
 	* Gets a normalized rating from a pointer event.
-	* @param {MouseEvent|TouchEvent} e The pointer event.
+	* @param {MouseEvent|TouchEvent} event The pointer event.
 	* @returns {number|null} The normalized rating, or `null` for invalid coordinates.
 	*/
-	#getEventValue(e) {
-		const { x } = getPosition(e);
+	#getEventValue(event) {
+		const { x } = getPosition(event);
 		if (!Number.isFinite(x)) return null;
 		let percentX = $.percentX(this.#container, x, { offset: true });
 		if (!Number.isFinite(percentX)) return null;

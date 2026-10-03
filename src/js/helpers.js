@@ -11,7 +11,7 @@ export function getDecimalPlaces(value) {
 }
 
 /**
- * Parses a finite numeric value.
+ * Parses a finite numeric value, using a fallback for missing or invalid input.
  * @param {*} value The value to parse.
  * @param {number} fallback The fallback value.
  * @returns {number} The parsed value or fallback.

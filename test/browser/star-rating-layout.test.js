@@ -56,7 +56,7 @@ test.describe('StarRating layout', () => {
         await expect(slider).toHaveCSS('direction', 'rtl');
         expect(await filled.evaluate((node) => {
             const fillRect = node.getBoundingClientRect();
-            const sliderRect = node.parentElement.getBoundingClientRect();
+            const sliderRect = $.parent(node).shift().getBoundingClientRect();
             return Math.abs(fillRect.right - sliderRect.right);
         })).toBeLessThan(1);
 

@@ -7,7 +7,7 @@
  */
 export function dispatchDragEvent({ pointer, phase, fraction }) {
     const slider = $.findOne('.starrating');
-    const rect = slider.getBoundingClientRect();
+    const rect = $.rect(slider);
     const x = rect.left + (rect.width * fraction);
     const y = rect.top + (rect.height / 2);
     const target = phase === 'start' ? slider : window;

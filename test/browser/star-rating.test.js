@@ -276,14 +276,16 @@ test.describe('StarRating', () => {
 
             await page.evaluate(() => {
                 const input = $.findOne('#rating');
-                input.labels[0].id = 'runtime-label';
+                const [label] = $.getProperty(input, 'labels');
+                $.setProperty(label, 'id', 'runtime-label');
                 $.getData(input, 'starrating').dispose();
             });
             await expect(labels.first()).toHaveAttribute('id', 'runtime-label');
 
             await page.evaluate(() => {
                 const input = $.findOne('#rating');
-                input.labels[0].removeAttribute('id');
+                const [label] = $.getProperty(input, 'labels');
+                $.removeAttribute(label, 'id');
                 UI.StarRating.init(input, { tooltip: false });
             });
             await expect(labels.first()).toHaveAttribute('id', /^starrating-label/);
@@ -348,7 +350,7 @@ test.describe('StarRating', () => {
                 const input = $.findOne('#rating');
                 const component = UI.StarRating.init(input);
                 const slider = $.findOne('.starrating');
-                const rect = slider.getBoundingClientRect();
+                const rect = $.rect(slider);
                 $.focus(slider);
                 slider.dispatchEvent(new MouseEvent('mousedown', {
                     bubbles: true,
@@ -397,7 +399,7 @@ test.describe('StarRating', () => {
                 $.setValue('#rating', 2);
                 UI.StarRating.init($.findOne('#rating'), { tooltip: false }).disable();
                 const slider = $.findOne('.starrating');
-                const rect = slider.getBoundingClientRect();
+                const rect = $.rect(slider);
                 slider.dispatchEvent(new MouseEvent('mousedown', {
                     bubbles: true,
                     button: 0,
@@ -924,7 +926,7 @@ test.describe('StarRating', () => {
                     const input = $.findOne('#rating');
                     UI.StarRating.init(input, { tooltip: false });
                     const slider = $.findOne('.starrating');
-                    const rect = slider.getBoundingClientRect();
+                    const rect = $.rect(slider);
                     const y = rect.top + (rect.height / 2);
                     const dispatchTouch = (target, type, x, active) => {
                         const event = new Event(type, {
@@ -995,10 +997,10 @@ test.describe('StarRating', () => {
                     $.setAttribute(input, { step: '.5', value: '2' });
                     const component = UI.StarRating.init(input, { tooltip: false });
                     const slider = $.findOne('.starrating');
-                    const rect = slider.getBoundingClientRect();
+                    const rect = $.rect(slider);
                     window.focusChanges = 0;
-                    input.addEventListener('change', () => window.focusChanges++);
-                    slider.addEventListener('focus', () => component.disable(), { once: true });
+                    $.addEvent(input, 'change.ui.starrating', () => window.focusChanges++);
+                    $.addEventOnce(slider, 'focus', () => component.disable());
                     slider.dispatchEvent(new MouseEvent('mousedown', {
                         button: 0,
                         clientX: rect.left + (rect.width * .9),
@@ -1023,10 +1025,10 @@ test.describe('StarRating', () => {
                     $.setAttribute(input, { step: '.5', value: '2' });
                     const component = UI.StarRating.init(input, { tooltip: false });
                     const slider = $.findOne('.starrating');
-                    const rect = slider.getBoundingClientRect();
+                    const rect = $.rect(slider);
                     window.focusChanges = 0;
-                    input.addEventListener('change', () => window.focusChanges++);
-                    slider.addEventListener('focus', () => component.dispose(), { once: true });
+                    $.addEvent(input, 'change.ui.starrating', () => window.focusChanges++);
+                    $.addEventOnce(slider, 'focus', () => component.dispose());
                     slider.dispatchEvent(new MouseEvent('mousedown', {
                         button: 0,
                         clientX: rect.left + (rect.width * .9),
@@ -1048,7 +1050,7 @@ test.describe('StarRating', () => {
                     const component = UI.StarRating.init(input);
                     $.addEvent(input, 'change.ui.starrating', () => component.disable());
                     const slider = $.findOne('.starrating');
-                    const rect = slider.getBoundingClientRect();
+                    const rect = $.rect(slider);
                     slider.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: rect.left + (rect.width * .5) }));
                 });
                 await page.locator('#rating2').focus();
@@ -1087,7 +1089,7 @@ test.describe('StarRating', () => {
                     tooltip: false,
                 });
                 const slider = $.findOne('.starrating');
-                const rect = slider.getBoundingClientRect();
+                const rect = $.rect(slider);
                 slider.dispatchEvent(new MouseEvent('mousedown', {
                     bubbles: true,
                     button: 0,

@@ -110,7 +110,7 @@ test.describe('StarRating form resets', () => {
         page.on('pageerror', (error) => errors.push(error.message));
         await page.evaluate(() => {
             const input = $.findOne('#rating');
-            $.append(input.form, '<input id="second" type="number" value="3">');
+            $.append($.getProperty(input, 'form'), '<input id="second" type="number" value="3">');
             UI.StarRating.init($.findOne('#second'), { tooltip: false }).setValue(5);
             input.form.reset();
             $.getData(input, 'starrating').dispose();

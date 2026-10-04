@@ -993,6 +993,63 @@ test.describe('StarRating', () => {
                 );
             });
 
+            for (const direction of ['ltr', 'rtl']) {
+                for (const afterMove of [false, true]) {
+                    for (const remainingTouch of [false, true]) {
+                        test(`touch cancellation preserves the ${direction} rating after ${afterMove ? 'movement' : 'startup'} with ${remainingTouch ? 'another touch remaining' : 'no touches remaining'}`, async ({ page }) => {
+                            await page.evaluate((direction) => {
+                                $.setAttribute('#rating', { dir: direction, step: '.5', value: '2' });
+                                UI.StarRating.init($.findOne('#rating'));
+                                window.cancelChanges = 0;
+                                $.addEvent('#rating', 'change.ui.starrating', () => window.cancelChanges++);
+                            }, direction);
+                            const fraction = (value) => direction === 'rtl' ? 1 - value : value;
+                            await page.evaluate(dispatchDragEvent, { pointer: 'touch', phase: 'start', fraction: fraction(.2) });
+
+                            if (afterMove) {
+                                await page.evaluate(dispatchDragEvent, { pointer: 'touch', phase: 'move', fraction: fraction(.5) });
+                            }
+
+                            await expect(page.locator('.tooltip')).toHaveCount(1);
+                            await page.evaluate(({ remainingTouch, fraction }) => {
+                                window.cancelChanges = 0;
+                                const rect = $.rect('.starrating');
+                                const touch = {
+                                    identifier: 2,
+                                    target: $.findOne('#rating2'),
+                                    pageX: rect.left + (rect.width * fraction),
+                                    pageY: rect.top + (rect.height / 2),
+                                };
+                                const event = new Event('touchcancel', { bubbles: true });
+                                Object.defineProperty(event, 'touches', { value: remainingTouch ? [touch] : [] });
+                                Object.defineProperty(event, 'changedTouches', {
+                                    value: [{ ...touch, identifier: 1, target: $.findOne('.starrating') }],
+                                });
+                                window.dispatchEvent(event);
+                            }, { remainingTouch, fraction: fraction(.9) });
+
+                            const value = afterMove ? '2.5' : '1';
+                            await expect(page.locator('#rating')).toHaveValue(value);
+                            await expect(page.locator('.starrating')).toHaveAttribute('aria-valuenow', value);
+                            expect(await page.locator('.starrating-filled').evaluate((node) => $.getStyle(node, 'width'))).toBe(afterMove ? '50%' : '20%');
+                            expect(await page.locator('.starrating-filled').evaluate((node) => $.getStyle(node, 'transition'))).toBe('');
+                            await page.locator('#rating2').focus();
+                            await expect(page.locator('.tooltip')).toHaveCount(0);
+
+                            await page.evaluate(dispatchDragEvent, { pointer: 'touch', phase: 'move', fraction: fraction(.9) });
+                            await page.evaluate(dispatchDragEvent, { pointer: 'touch', phase: 'end', fraction: fraction(.9) });
+                            await expect(page.locator('#rating')).toHaveValue(value);
+                            expect(await page.evaluate(() => window.cancelChanges)).toBe(0);
+
+                            await page.evaluate(dispatchDragEvent, { pointer: 'touch', phase: 'start', fraction: fraction(.68) });
+                            await page.evaluate(dispatchDragEvent, { pointer: 'touch', phase: 'end', fraction: fraction(.68) });
+                            await expect(page.locator('#rating')).toHaveValue('3.5');
+                            expect(await page.evaluate(() => window.cancelChanges)).toBe(1);
+                        });
+                    }
+                }
+            }
+
             for (const pointer of ['mouse', 'touch']) {
                 test(`disabling ends a ${pointer} drag and preserves the committed value`, async ({ page }) => {
                     await page.evaluate(() => {

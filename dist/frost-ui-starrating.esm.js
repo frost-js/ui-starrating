@@ -283,6 +283,10 @@ var StarRating = class extends BaseComponent {
 			if (value !== null) this.setValue(value);
 		}, (event) => {
 			if (!this.node || !this.#dragging) return;
+			if (event.type === "touchcancel") {
+				this.#resetState();
+				return;
+			}
 			const value = this.#getEventValue(event);
 			if (value !== null) this.setValue(value);
 			else this.#refresh();

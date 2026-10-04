@@ -403,6 +403,11 @@ export default class StarRating extends BaseComponent {
                     return;
                 }
 
+                if (event.type === 'touchcancel') {
+                    this.#resetState();
+                    return;
+                }
+
                 const value = this.#getEventValue(event);
 
                 if (value !== null) {

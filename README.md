@@ -273,6 +273,8 @@ The underlying event type is `change`; fQuery exposes `event.namespace` as `ui.s
 
 Native form resets cancel active dragging and refresh the visible rating, accessible value, and tooltip after the browser restores the input, without emitting a change event. This also works for read-only ratings and inputs associated with an external form through the `form` attribute. Canceled resets leave the current interaction intact.
 
+Touch cancellation ends the active drag and restores the latest committed rating without emitting a change event. Ratings committed during the drag are preserved.
+
 Calling `disable()` stops an active drag, clears any hover preview, and restores the latest committed rating and tooltip text without emitting a change event. If a focus or change handler disables or disposes the component during drag startup, startup stops.
 
 ## fQuery API

@@ -81,8 +81,13 @@ export default class StarRating extends BaseComponent {
      * Creates a StarRating.
      * @param {HTMLInputElement} node The numeric input node.
      * @param {StarRatingOptions} [options] The StarRating options.
+     * @throws {TypeError} When the node is not a number input element.
      */
     constructor(node, options) {
+        if (!$.is(node, 'input[type="number"]')) {
+            throw new TypeError('StarRating must be created on a number input element.');
+        }
+
         super(node, options);
 
         try {

@@ -131,8 +131,10 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		* Creates a StarRating.
 		* @param {HTMLInputElement} node The numeric input node.
 		* @param {StarRatingOptions} [options] The StarRating options.
+		* @throws {TypeError} When the node is not a number input element.
 		*/
 		constructor(node, options) {
+			if (!_fr0st_query.default.is(node, "input[type=\"number\"]")) throw new TypeError("StarRating must be created on a number input element.");
 			super(node, options);
 			try {
 				this.#form = _fr0st_query.default.getProperty(this.node, "form");

@@ -103,6 +103,8 @@ The package root resolves to the prebuilt ESM bundle. Published files under `dis
 
 ## Usage
 
+StarRating requires an `<input type="number">`. Passing another element throws a `TypeError` before initialization.
+
 Start with a normal number input and an explicit or wrapping label. StarRating inserts the visible slider immediately before the input and visually hides the original control while keeping its value synchronized for forms:
 
 ```html

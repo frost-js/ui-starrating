@@ -24,6 +24,41 @@ test.describe('StarRating', () => {
             });
         }
 
+        for (const { tag, type } of [
+            { tag: 'div' },
+            { tag: 'select' },
+            { tag: 'textarea' },
+            { tag: 'input' },
+            { tag: 'input', type: 'text' },
+            { tag: 'input', type: 'checkbox' },
+            { tag: 'input', type: 'range' },
+        ]) {
+            for (const { name, init } of [
+                { name: 'constructor', init: () => new UI.StarRating($.findOne('#invalid')) },
+                { name: 'class', init: () => UI.StarRating.init($.findOne('#invalid')) },
+                { name: 'QuerySet', init: () => $('#invalid').starrating() },
+            ]) {
+                const description = type ? `${type} inputs` : `${tag} elements`;
+
+                test(`rejects ${description} without side effects (${name})`, async ({ page }) => {
+                    const markup = await page.evaluate(({ tag, type }) => {
+                        const typeAttribute = type ? ` type="${type}"` : '';
+                        $.setHtml(document.body,
+                            `<${tag} id="invalid" class="existing" tabindex="7"${typeAttribute}></${tag}>`,
+                        );
+                        return $.getHtml(document.body);
+                    }, { tag, type });
+
+                    await expect(page.evaluate(init)).rejects.toThrow(
+                        'StarRating must be created on a number input element.',
+                    );
+
+                    expect(await page.evaluate(() => $.hasData('#invalid', 'starrating'))).toBe(false);
+                    expect(await page.evaluate(() => $.getHtml(document.body))).toBe(markup);
+                });
+            }
+        }
+
         test('creates multiple StarRatings (QuerySet)', async ({ page }) => {
             await page.evaluate(() => {
                 $('input').starrating({ tooltip: false });

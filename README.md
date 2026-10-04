@@ -277,6 +277,10 @@ Touch cancellation ends the active drag and restores the latest committed rating
 
 Calling `disable()` stops an active drag, clears any hover preview, and restores the latest committed rating and tooltip text without emitting a change event. If a focus or change handler disables or disposes the component during drag startup, startup stops.
 
+Changes to native `disabled`, `required`, and `readonly` state are observed and synchronized to the rendered slider. Disabled ancestor fieldsets are also observed, respecting the first legend exemption. Becoming disabled or read-only cancels dragging and hover preview while preserving the latest committed rating without emitting a change event. Removing native `readonly` restores editing unless `displayOnly` is enabled.
+
+The slider inherits `aria-describedby`, `aria-errormessage`, `aria-invalid`, and `aria-required`, including later updates and removals. When `aria-required` is absent, the slider uses the input's native `required` state.
+
 ## fQuery API
 
 Importing StarRating registers `starrating` on `fQuery.QuerySet`:
@@ -311,7 +315,7 @@ Pass an options object to initialize every matched element, or pass a public met
 - Arrow Up and Arrow Down increase and decrease by one step. Arrow Left and Arrow Right are direction-aware. Page Up and Page Down use the larger of one rating point or one step, subject to step snapping and range limits. Home and End select the effective minimum and maximum.
 - Handled slider keys prevent page scrolling.
 - Disabled ratings leave the tab order and ignore keyboard and pointer interaction.
-- Display-only and native read-only ratings expose `aria-readonly="true"`, remain focusable, and do not install editing handlers.
+- Display-only and native read-only ratings expose `aria-readonly="true"`, remain focusable, and ignore editing interaction.
 - The original input remains the submitted form field and preserves native value, required, disabled, min, max, and step semantics.
 
 Applications remain responsible for a meaningful label, instructions, validation feedback, and sufficient contrast when overriding the component color. `ratingText` should describe the rating in the surrounding language and scale.

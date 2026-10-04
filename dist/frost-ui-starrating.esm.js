@@ -27,6 +27,12 @@ function parseNumber(value, fallback) {
 //#endregion
 //#region src/js/star-rating.js
 var window = $.getWindow();
+var ariaAttributes = [
+	"aria-describedby",
+	"aria-errormessage",
+	"aria-invalid",
+	"aria-required"
+];
 /**
 * @typedef {object} StarRatingOptions
 * @property {boolean} [animate=true] Whether to animate rating changes.
@@ -78,7 +84,6 @@ var StarRating = class extends BaseComponent {
 	};
 	#ariaHidden;
 	#container;
-	#displayOnly = false;
 	#dragging = false;
 	#filledContainer;
 	#form;
@@ -86,6 +91,7 @@ var StarRating = class extends BaseComponent {
 	#hidden;
 	#max = 5;
 	#min = 0;
+	#observer;
 	#outerContainer;
 	#precision = 0;
 	#resetHandler;
@@ -123,11 +129,10 @@ var StarRating = class extends BaseComponent {
 			const step = parseNumber(stepAttribute ?? this.options.step, NaN);
 			this.#step = step > 0 ? step : null;
 			this.#precision = Math.max(getDecimalPlaces(this.#min), getDecimalPlaces(this.#max), this.#step === null ? 0 : getDecimalPlaces(this.#step));
-			this.#displayOnly = Boolean(this.options.displayOnly || $.getProperty(this.node, "readOnly"));
 			const focused = $.is(this.node, ":focus");
 			this.#render();
 			this.#refresh();
-			this.#refreshDisabled();
+			this.#refreshState();
 			this.#events();
 			if (focused) $.focus(this.#container);
 		} catch (error) {
@@ -140,12 +145,12 @@ var StarRating = class extends BaseComponent {
 	*/
 	disable() {
 		$.setAttribute(this.node, { disabled: true });
-		this.#resetState();
-		this.#refreshDisabled();
+		this.#refreshState();
 	}
 	/** @inheritdoc */
 	dispose() {
 		if (!this.node) return;
+		this.#observer?.disconnect();
 		this.#dragging = false;
 		for (const [label, id] of this.#generatedLabelIds || []) if ($.getAttribute(label, "id") === id) $.removeAttribute(label, "id");
 		if (this.#tooltip) this.#tooltip.dispose();
@@ -163,6 +168,7 @@ var StarRating = class extends BaseComponent {
 		this.#filledContainer = null;
 		this.#form = null;
 		this.#generatedLabelIds = null;
+		this.#observer = null;
 		this.#outerContainer = null;
 		this.#resetHandler = null;
 		this.#tooltip = null;
@@ -174,7 +180,7 @@ var StarRating = class extends BaseComponent {
 	*/
 	enable() {
 		$.removeAttribute(this.node, "disabled");
-		this.#refreshDisabled();
+		this.#refreshState();
 	}
 	/**
 	* Gets the current rating.
@@ -216,6 +222,23 @@ var StarRating = class extends BaseComponent {
 		$.addEvent(this.node, "change.ui.starrating", (event) => {
 			if (!event.skipUpdate) this.#refresh();
 		});
+		this.#observer = new MutationObserver(() => {
+			if (!this.node) return;
+			this.#refreshState();
+		});
+		this.#observer.observe(this.node, {
+			attributes: true,
+			attributeFilter: [
+				"disabled",
+				"required",
+				"readonly",
+				...ariaAttributes
+			]
+		});
+		for (const fieldset of $.parents(this.node, "fieldset")) this.#observer.observe(fieldset, {
+			attributes: true,
+			attributeFilter: ["disabled"]
+		});
 		if (this.options.tooltip) {
 			$.addEvent(this.#container, "mouseenter.ui.starrating", () => {
 				this.#triggerTooltip("hover");
@@ -230,9 +253,9 @@ var StarRating = class extends BaseComponent {
 				this.#triggerTooltip("focus", false);
 			});
 		}
-		if (this.#displayOnly) return;
+		if (this.options.displayOnly) return;
 		$.addEvent(this.#container, "keydown.ui.starrating", (event) => {
-			if ($.is(this.node, ":disabled")) return;
+			if (this.#isReadOnly() || $.is(this.node, ":disabled")) return;
 			let value = this.getValue() ?? this.#min;
 			const step = this.#step ?? 1;
 			switch (event.code) {
@@ -266,23 +289,23 @@ var StarRating = class extends BaseComponent {
 			this.setValue(value);
 		});
 		const dragEvent = $.mouseDragFactory((event) => {
-			if (!this.node || event.type === "mousedown" && event.button !== 0 || $.is(this.node, ":disabled")) return false;
+			if (!this.node || event.type === "mousedown" && event.button !== 0 || this.#isReadOnly() || $.is(this.node, ":disabled")) return false;
 			const value = this.#getEventValue(event);
 			if (value === null) return false;
 			this.#dragging = true;
 			$.focus(this.#container);
-			if (!this.#dragging) return false;
+			if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return false;
 			$.setStyle(this.#filledContainer, { transition: "none" });
 			this.setValue(value);
-			if (!this.#dragging) return false;
+			if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return false;
 			this.#triggerTooltip("drag");
 		}, (event) => {
-			if (!this.node || !this.#dragging) return;
+			if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return;
 			if (event.cancelable) event.preventDefault();
 			const value = this.#getEventValue(event);
 			if (value !== null) this.setValue(value);
 		}, (event) => {
-			if (!this.node || !this.#dragging) return;
+			if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return;
 			if (event.type === "touchcancel") {
 				this.#resetState();
 				return;
@@ -302,7 +325,7 @@ var StarRating = class extends BaseComponent {
 		$.addEvent(this.#container, "mousedown.ui.starrating touchstart.ui.starrating", dragEvent);
 		if (this.options.hover) {
 			$.addEvent(this.#container, "mousemove.ui.starrating", $.debounce((event) => {
-				if (!this.node || this.#dragging || $.is(this.node, ":disabled")) return;
+				if (!this.node || this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return;
 				const value = this.#getEventValue(event);
 				if (value === null) return;
 				$.setStyle(this.#filledContainer, { transition: "none" });
@@ -311,7 +334,7 @@ var StarRating = class extends BaseComponent {
 				$.setStyle(this.#filledContainer, { transition: "" });
 			}), { passive: true });
 			$.addEvent(this.#container, "mouseleave.ui.starrating", () => {
-				if (!this.node || this.#dragging || $.is(this.node, ":disabled")) return;
+				if (!this.node || this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return;
 				this.#refresh();
 			});
 		}
@@ -328,6 +351,13 @@ var StarRating = class extends BaseComponent {
 		if (!Number.isFinite(percentX)) return null;
 		if (this.#rtl) percentX = 100 - percentX;
 		return this.#normalizeValue($._lerp(0, this.#stars, percentX / 100));
+	}
+	/**
+	* Gets whether the rating is configured or natively read-only.
+	* @returns {boolean} Whether editing is disabled.
+	*/
+	#isReadOnly() {
+		return Boolean(this.options.displayOnly || $.getProperty(this.node, "readOnly"));
 	}
 	/**
 	* Clamps and snaps a rating to the effective range and step.
@@ -356,16 +386,26 @@ var StarRating = class extends BaseComponent {
 		this.#setDisplayedValue(normalizedValue);
 	}
 	/**
-	* Synchronizes disabled styling and focusability with the input.
+	* Synchronizes native input state and inherited accessibility attributes.
 	*/
-	#refreshDisabled() {
+	#refreshState() {
 		const disabled = $.is(this.node, ":disabled");
+		const readOnly = this.#isReadOnly();
+		if (disabled || readOnly) this.#resetState();
 		if (disabled) $.addClass(this.#container, this.constructor.classes.disabled);
 		else $.removeClass(this.#container, this.constructor.classes.disabled);
 		$.setAttribute(this.#container, {
 			"aria-disabled": disabled,
+			"aria-readonly": readOnly,
+			"aria-required": Boolean($.getProperty(this.node, "required")),
 			"tabindex": disabled ? -1 : 0
 		});
+		for (const attribute of ariaAttributes) {
+			const value = $.getAttribute(this.node, attribute);
+			if (value === null) {
+				if (attribute !== "aria-required") $.removeAttribute(this.#container, attribute);
+			} else $.setAttribute(this.#container, { [attribute]: value });
+		}
 	}
 	/**
 	* Renders the StarRating and records input and label attributes for disposal.
@@ -392,7 +432,7 @@ var StarRating = class extends BaseComponent {
 			"aria-valuenow": "",
 			"aria-valuetext": "",
 			"aria-required": Boolean($.getProperty(this.node, "required")),
-			"aria-readonly": this.#displayOnly
+			"aria-readonly": this.#isReadOnly()
 		};
 		const ariaLabel = $.getAttribute(this.node, "aria-label");
 		const direction = $.getAttribute(this.node, "dir");

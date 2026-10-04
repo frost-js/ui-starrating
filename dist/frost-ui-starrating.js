@@ -59,6 +59,12 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 //#endregion
 //#region src/js/star-rating.js
 	var window = _fr0st_query.default.getWindow();
+	var ariaAttributes = [
+		"aria-describedby",
+		"aria-errormessage",
+		"aria-invalid",
+		"aria-required"
+	];
 	/**
 	* @typedef {object} StarRatingOptions
 	* @property {boolean} [animate=true] Whether to animate rating changes.
@@ -110,7 +116,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		};
 		#ariaHidden;
 		#container;
-		#displayOnly = false;
 		#dragging = false;
 		#filledContainer;
 		#form;
@@ -118,6 +123,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		#hidden;
 		#max = 5;
 		#min = 0;
+		#observer;
 		#outerContainer;
 		#precision = 0;
 		#resetHandler;
@@ -155,11 +161,10 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				const step = parseNumber(stepAttribute ?? this.options.step, NaN);
 				this.#step = step > 0 ? step : null;
 				this.#precision = Math.max(getDecimalPlaces(this.#min), getDecimalPlaces(this.#max), this.#step === null ? 0 : getDecimalPlaces(this.#step));
-				this.#displayOnly = Boolean(this.options.displayOnly || _fr0st_query.default.getProperty(this.node, "readOnly"));
 				const focused = _fr0st_query.default.is(this.node, ":focus");
 				this.#render();
 				this.#refresh();
-				this.#refreshDisabled();
+				this.#refreshState();
 				this.#events();
 				if (focused) _fr0st_query.default.focus(this.#container);
 			} catch (error) {
@@ -172,12 +177,12 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		*/
 		disable() {
 			_fr0st_query.default.setAttribute(this.node, { disabled: true });
-			this.#resetState();
-			this.#refreshDisabled();
+			this.#refreshState();
 		}
 		/** @inheritdoc */
 		dispose() {
 			if (!this.node) return;
+			this.#observer?.disconnect();
 			this.#dragging = false;
 			for (const [label, id] of this.#generatedLabelIds || []) if (_fr0st_query.default.getAttribute(label, "id") === id) _fr0st_query.default.removeAttribute(label, "id");
 			if (this.#tooltip) this.#tooltip.dispose();
@@ -195,6 +200,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			this.#filledContainer = null;
 			this.#form = null;
 			this.#generatedLabelIds = null;
+			this.#observer = null;
 			this.#outerContainer = null;
 			this.#resetHandler = null;
 			this.#tooltip = null;
@@ -206,7 +212,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		*/
 		enable() {
 			_fr0st_query.default.removeAttribute(this.node, "disabled");
-			this.#refreshDisabled();
+			this.#refreshState();
 		}
 		/**
 		* Gets the current rating.
@@ -248,6 +254,23 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			_fr0st_query.default.addEvent(this.node, "change.ui.starrating", (event) => {
 				if (!event.skipUpdate) this.#refresh();
 			});
+			this.#observer = new MutationObserver(() => {
+				if (!this.node) return;
+				this.#refreshState();
+			});
+			this.#observer.observe(this.node, {
+				attributes: true,
+				attributeFilter: [
+					"disabled",
+					"required",
+					"readonly",
+					...ariaAttributes
+				]
+			});
+			for (const fieldset of _fr0st_query.default.parents(this.node, "fieldset")) this.#observer.observe(fieldset, {
+				attributes: true,
+				attributeFilter: ["disabled"]
+			});
 			if (this.options.tooltip) {
 				_fr0st_query.default.addEvent(this.#container, "mouseenter.ui.starrating", () => {
 					this.#triggerTooltip("hover");
@@ -262,9 +285,9 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 					this.#triggerTooltip("focus", false);
 				});
 			}
-			if (this.#displayOnly) return;
+			if (this.options.displayOnly) return;
 			_fr0st_query.default.addEvent(this.#container, "keydown.ui.starrating", (event) => {
-				if (_fr0st_query.default.is(this.node, ":disabled")) return;
+				if (this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;
 				let value = this.getValue() ?? this.#min;
 				const step = this.#step ?? 1;
 				switch (event.code) {
@@ -298,23 +321,23 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				this.setValue(value);
 			});
 			const dragEvent = _fr0st_query.default.mouseDragFactory((event) => {
-				if (!this.node || event.type === "mousedown" && event.button !== 0 || _fr0st_query.default.is(this.node, ":disabled")) return false;
+				if (!this.node || event.type === "mousedown" && event.button !== 0 || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return false;
 				const value = this.#getEventValue(event);
 				if (value === null) return false;
 				this.#dragging = true;
 				_fr0st_query.default.focus(this.#container);
-				if (!this.#dragging) return false;
+				if (!this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return false;
 				_fr0st_query.default.setStyle(this.#filledContainer, { transition: "none" });
 				this.setValue(value);
-				if (!this.#dragging) return false;
+				if (!this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return false;
 				this.#triggerTooltip("drag");
 			}, (event) => {
-				if (!this.node || !this.#dragging) return;
+				if (!this.node || !this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;
 				if (event.cancelable) event.preventDefault();
 				const value = this.#getEventValue(event);
 				if (value !== null) this.setValue(value);
 			}, (event) => {
-				if (!this.node || !this.#dragging) return;
+				if (!this.node || !this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;
 				if (event.type === "touchcancel") {
 					this.#resetState();
 					return;
@@ -334,7 +357,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			_fr0st_query.default.addEvent(this.#container, "mousedown.ui.starrating touchstart.ui.starrating", dragEvent);
 			if (this.options.hover) {
 				_fr0st_query.default.addEvent(this.#container, "mousemove.ui.starrating", _fr0st_query.default.debounce((event) => {
-					if (!this.node || this.#dragging || _fr0st_query.default.is(this.node, ":disabled")) return;
+					if (!this.node || this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;
 					const value = this.#getEventValue(event);
 					if (value === null) return;
 					_fr0st_query.default.setStyle(this.#filledContainer, { transition: "none" });
@@ -343,7 +366,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 					_fr0st_query.default.setStyle(this.#filledContainer, { transition: "" });
 				}), { passive: true });
 				_fr0st_query.default.addEvent(this.#container, "mouseleave.ui.starrating", () => {
-					if (!this.node || this.#dragging || _fr0st_query.default.is(this.node, ":disabled")) return;
+					if (!this.node || this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;
 					this.#refresh();
 				});
 			}
@@ -360,6 +383,13 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			if (!Number.isFinite(percentX)) return null;
 			if (this.#rtl) percentX = 100 - percentX;
 			return this.#normalizeValue(_fr0st_query.default._lerp(0, this.#stars, percentX / 100));
+		}
+		/**
+		* Gets whether the rating is configured or natively read-only.
+		* @returns {boolean} Whether editing is disabled.
+		*/
+		#isReadOnly() {
+			return Boolean(this.options.displayOnly || _fr0st_query.default.getProperty(this.node, "readOnly"));
 		}
 		/**
 		* Clamps and snaps a rating to the effective range and step.
@@ -388,16 +418,26 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			this.#setDisplayedValue(normalizedValue);
 		}
 		/**
-		* Synchronizes disabled styling and focusability with the input.
+		* Synchronizes native input state and inherited accessibility attributes.
 		*/
-		#refreshDisabled() {
+		#refreshState() {
 			const disabled = _fr0st_query.default.is(this.node, ":disabled");
+			const readOnly = this.#isReadOnly();
+			if (disabled || readOnly) this.#resetState();
 			if (disabled) _fr0st_query.default.addClass(this.#container, this.constructor.classes.disabled);
 			else _fr0st_query.default.removeClass(this.#container, this.constructor.classes.disabled);
 			_fr0st_query.default.setAttribute(this.#container, {
 				"aria-disabled": disabled,
+				"aria-readonly": readOnly,
+				"aria-required": Boolean(_fr0st_query.default.getProperty(this.node, "required")),
 				"tabindex": disabled ? -1 : 0
 			});
+			for (const attribute of ariaAttributes) {
+				const value = _fr0st_query.default.getAttribute(this.node, attribute);
+				if (value === null) {
+					if (attribute !== "aria-required") _fr0st_query.default.removeAttribute(this.#container, attribute);
+				} else _fr0st_query.default.setAttribute(this.#container, { [attribute]: value });
+			}
 		}
 		/**
 		* Renders the StarRating and records input and label attributes for disposal.
@@ -424,7 +464,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				"aria-valuenow": "",
 				"aria-valuetext": "",
 				"aria-required": Boolean(_fr0st_query.default.getProperty(this.node, "required")),
-				"aria-readonly": this.#displayOnly
+				"aria-readonly": this.#isReadOnly()
 			};
 			const ariaLabel = _fr0st_query.default.getAttribute(this.node, "aria-label");
 			const direction = _fr0st_query.default.getAttribute(this.node, "dir");

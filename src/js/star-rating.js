@@ -4,6 +4,13 @@ import { getDecimalPlaces, parseNumber } from './helpers.js';
 
 const window = $.getWindow();
 
+const ariaAttributes = [
+    'aria-describedby',
+    'aria-errormessage',
+    'aria-invalid',
+    'aria-required',
+];
+
 /**
  * @typedef {object} StarRatingOptions
  * @property {boolean} [animate=true] Whether to animate rating changes.
@@ -59,7 +66,6 @@ export default class StarRating extends BaseComponent {
 
     #ariaHidden;
     #container;
-    #displayOnly = false;
     #dragging = false;
     #filledContainer;
     #form;
@@ -67,6 +73,7 @@ export default class StarRating extends BaseComponent {
     #hidden;
     #max = 5;
     #min = 0;
+    #observer;
     #outerContainer;
     #precision = 0;
     #resetHandler;
@@ -127,15 +134,11 @@ export default class StarRating extends BaseComponent {
                 getDecimalPlaces(this.#max),
                 this.#step === null ? 0 : getDecimalPlaces(this.#step),
             );
-            this.#displayOnly = Boolean(
-                this.options.displayOnly || $.getProperty(this.node, 'readOnly'),
-            );
-
             const focused = $.is(this.node, ':focus');
 
             this.#render();
             this.#refresh();
-            this.#refreshDisabled();
+            this.#refreshState();
             this.#events();
 
             if (focused) {
@@ -152,8 +155,7 @@ export default class StarRating extends BaseComponent {
      */
     disable() {
         $.setAttribute(this.node, { disabled: true });
-        this.#resetState();
-        this.#refreshDisabled();
+        this.#refreshState();
     }
 
     /** @inheritdoc */
@@ -162,6 +164,7 @@ export default class StarRating extends BaseComponent {
             return;
         }
 
+        this.#observer?.disconnect();
         this.#dragging = false;
 
         for (const [label, id] of this.#generatedLabelIds || []) {
@@ -204,6 +207,7 @@ export default class StarRating extends BaseComponent {
         this.#filledContainer = null;
         this.#form = null;
         this.#generatedLabelIds = null;
+        this.#observer = null;
         this.#outerContainer = null;
         this.#resetHandler = null;
         this.#tooltip = null;
@@ -217,7 +221,7 @@ export default class StarRating extends BaseComponent {
      */
     enable() {
         $.removeAttribute(this.node, 'disabled');
-        this.#refreshDisabled();
+        this.#refreshState();
     }
 
     /**
@@ -286,6 +290,24 @@ export default class StarRating extends BaseComponent {
             }
         });
 
+        this.#observer = new MutationObserver(() => {
+            if (!this.node) {
+                return;
+            }
+
+            this.#refreshState();
+        });
+        this.#observer.observe(this.node, {
+            attributes: true,
+            attributeFilter: ['disabled', 'required', 'readonly', ...ariaAttributes],
+        });
+        for (const fieldset of $.parents(this.node, 'fieldset')) {
+            this.#observer.observe(fieldset, {
+                attributes: true,
+                attributeFilter: ['disabled'],
+            });
+        }
+
         if (this.options.tooltip) {
             $.addEvent(this.#container, 'mouseenter.ui.starrating', () => {
                 this.#triggerTooltip('hover');
@@ -304,12 +326,12 @@ export default class StarRating extends BaseComponent {
             });
         }
 
-        if (this.#displayOnly) {
+        if (this.options.displayOnly) {
             return;
         }
 
         $.addEvent(this.#container, 'keydown.ui.starrating', (event) => {
-            if ($.is(this.node, ':disabled')) {
+            if (this.#isReadOnly() || $.is(this.node, ':disabled')) {
                 return;
             }
 
@@ -354,6 +376,7 @@ export default class StarRating extends BaseComponent {
                 if (
                     !this.node ||
                     (event.type === 'mousedown' && event.button !== 0) ||
+                    this.#isReadOnly() ||
                     $.is(this.node, ':disabled')
                 ) {
                     return false;
@@ -368,23 +391,23 @@ export default class StarRating extends BaseComponent {
                 this.#dragging = true;
                 $.focus(this.#container);
 
-                // A focus handler may disable or dispose the control synchronously.
-                if (!this.#dragging) {
+                // A focus handler may prevent editing or dispose the control synchronously.
+                if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
                     return false;
                 }
 
                 $.setStyle(this.#filledContainer, { transition: 'none' });
                 this.setValue(value);
 
-                // A change handler may disable or dispose the control synchronously.
-                if (!this.#dragging) {
+                // A change handler may prevent editing or dispose the control synchronously.
+                if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
                     return false;
                 }
 
                 this.#triggerTooltip('drag');
             },
             (event) => {
-                if (!this.node || !this.#dragging) {
+                if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
                     return;
                 }
 
@@ -399,7 +422,7 @@ export default class StarRating extends BaseComponent {
                 }
             },
             (event) => {
-                if (!this.node || !this.#dragging) {
+                if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
                     return;
                 }
 
@@ -441,6 +464,7 @@ export default class StarRating extends BaseComponent {
                 if (
                     !this.node ||
                     this.#dragging ||
+                    this.#isReadOnly() ||
                     $.is(this.node, ':disabled')
                 ) {
                     return;
@@ -464,6 +488,7 @@ export default class StarRating extends BaseComponent {
                 if (
                     !this.node ||
                     this.#dragging ||
+                    this.#isReadOnly() ||
                     $.is(this.node, ':disabled')
                 ) {
                     return;
@@ -499,6 +524,14 @@ export default class StarRating extends BaseComponent {
         return this.#normalizeValue(
             $._lerp(0, this.#stars, percentX / 100),
         );
+    }
+
+    /**
+     * Gets whether the rating is configured or natively read-only.
+     * @returns {boolean} Whether editing is disabled.
+     */
+    #isReadOnly() {
+        return Boolean(this.options.displayOnly || $.getProperty(this.node, 'readOnly'));
     }
 
     /**
@@ -554,10 +587,15 @@ export default class StarRating extends BaseComponent {
     }
 
     /**
-     * Synchronizes disabled styling and focusability with the input.
+     * Synchronizes native input state and inherited accessibility attributes.
      */
-    #refreshDisabled() {
+    #refreshState() {
         const disabled = $.is(this.node, ':disabled');
+        const readOnly = this.#isReadOnly();
+
+        if (disabled || readOnly) {
+            this.#resetState();
+        }
 
         if (disabled) {
             $.addClass(this.#container, this.constructor.classes.disabled);
@@ -567,8 +605,21 @@ export default class StarRating extends BaseComponent {
 
         $.setAttribute(this.#container, {
             'aria-disabled': disabled,
+            'aria-readonly': readOnly,
+            'aria-required': Boolean($.getProperty(this.node, 'required')),
             'tabindex': disabled ? -1 : 0,
         });
+
+        for (const attribute of ariaAttributes) {
+            const value = $.getAttribute(this.node, attribute);
+            if (value === null) {
+                if (attribute !== 'aria-required') {
+                    $.removeAttribute(this.#container, attribute);
+                }
+            } else {
+                $.setAttribute(this.#container, { [attribute]: value });
+            }
+        }
     }
 
     /**
@@ -605,7 +656,7 @@ export default class StarRating extends BaseComponent {
             'aria-valuenow': '',
             'aria-valuetext': '',
             'aria-required': Boolean($.getProperty(this.node, 'required')),
-            'aria-readonly': this.#displayOnly,
+            'aria-readonly': this.#isReadOnly(),
         };
         const ariaLabel = $.getAttribute(this.node, 'aria-label');
         const direction = $.getAttribute(this.node, 'dir');

@@ -1,6 +1,6 @@
 {
     "name": "@fr0st/ui-starrating",
-    "version": "4.0.0",
+    "version": "4.0.1",
     "private": false,
     "description": "Customizable star rating component for Frost UI with fractional values, keyboard, pointer, and touch interaction.",
     "keywords": [

@@ -219,17 +219,6 @@ test.describe('StarRating', () => {
     });
 
     test.describe('#dispose', () => {
-        test('ignores repeated disposal after reinitialization', async ({ page }) => {
-            expect(await page.evaluate(() => {
-                const node = $.findOne('#rating');
-                const first = UI.StarRating.init(node);
-                first.dispose();
-                first.dispose();
-                const second = UI.StarRating.init(node);
-                first.dispose();
-                return $.getData(node, 'starrating') === second;
-            })).toBe(true);
-        });
         for (const { name, dispose } of [
             { name: 'class', dispose: (instance) => instance.dispose() },
             { name: 'QuerySet', dispose: () => $('#rating').starrating('dispose') },
@@ -362,6 +351,18 @@ test.describe('StarRating', () => {
 
             await expect(page.locator('.starrating')).toHaveCount(1);
             await expect(page.locator('.starrating-outline > svg')).toHaveCount(3);
+        });
+
+        test('ignores repeated disposal after reinitialization', async ({ page }) => {
+            expect(await page.evaluate(() => {
+                const node = $.findOne('#rating');
+                const first = UI.StarRating.init(node);
+                first.dispose();
+                first.dispose();
+                const second = UI.StarRating.init(node);
+                first.dispose();
+                return $.getData(node, 'starrating') === second;
+            })).toBe(true);
         });
 
         test('disposes automatically when the original input is removed', async ({ page }) => {

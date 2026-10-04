@@ -320,7 +320,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				event.preventDefault();
 				this.setValue(value);
 			});
-			const dragEvent = _fr0st_query.default.mouseDragFactory((event) => {
+			const downEvent = (event) => {
 				if (!this.node || event.type === "mousedown" && event.button !== 0 || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return false;
 				const value = this.#getEventValue(event);
 				if (value === null) return false;
@@ -331,12 +331,14 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				this.setValue(value);
 				if (!this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return false;
 				this.#triggerTooltip("drag");
-			}, (event) => {
+			};
+			const moveEvent = (event) => {
 				if (!this.node || !this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;
 				if (event.cancelable) event.preventDefault();
 				const value = this.#getEventValue(event);
 				if (value !== null) this.setValue(value);
-			}, (event) => {
+			};
+			const upEvent = (event) => {
 				if (!this.node || !this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;
 				if (event.type === "touchcancel") {
 					this.#resetState();
@@ -349,7 +351,8 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				this.#triggerTooltip("drag", false);
 				_fr0st_query.default.rect(this.#filledContainer);
 				_fr0st_query.default.setStyle(this.#filledContainer, { transition: "" });
-			}, {
+			};
+			const dragEvent = _fr0st_query.default.mouseDragFactory(downEvent, moveEvent, upEvent, {
 				debounce: false,
 				passive: false,
 				preventDefault: false

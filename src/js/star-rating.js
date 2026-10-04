@@ -371,87 +371,88 @@ export default class StarRating extends BaseComponent {
             this.setValue(value);
         });
 
-        const dragEvent = $.mouseDragFactory(
-            (event) => {
-                if (
-                    !this.node ||
-                    (event.type === 'mousedown' && event.button !== 0) ||
-                    this.#isReadOnly() ||
-                    $.is(this.node, ':disabled')
-                ) {
-                    return false;
-                }
+        const downEvent = (event) => {
+            if (
+                !this.node ||
+                (event.type === 'mousedown' && event.button !== 0) ||
+                this.#isReadOnly() ||
+                $.is(this.node, ':disabled')
+            ) {
+                return false;
+            }
 
-                const value = this.#getEventValue(event);
+            const value = this.#getEventValue(event);
 
-                if (value === null) {
-                    return false;
-                }
+            if (value === null) {
+                return false;
+            }
 
-                this.#dragging = true;
-                $.focus(this.#container);
+            this.#dragging = true;
+            $.focus(this.#container);
 
-                // A focus handler may prevent editing or dispose the control synchronously.
-                if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
-                    return false;
-                }
+            // A focus handler may prevent editing or dispose the control synchronously.
+            if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
+                return false;
+            }
 
-                $.setStyle(this.#filledContainer, { transition: 'none' });
+            $.setStyle(this.#filledContainer, { transition: 'none' });
+            this.setValue(value);
+
+            // A change handler may prevent editing or dispose the control synchronously.
+            if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
+                return false;
+            }
+
+            this.#triggerTooltip('drag');
+        };
+
+        const moveEvent = (event) => {
+            if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
+                return;
+            }
+
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+
+            const value = this.#getEventValue(event);
+
+            if (value !== null) {
                 this.setValue(value);
+            }
+        };
 
-                // A change handler may prevent editing or dispose the control synchronously.
-                if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
-                    return false;
-                }
+        const upEvent = (event) => {
+            if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
+                return;
+            }
 
-                this.#triggerTooltip('drag');
-            },
-            (event) => {
-                if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
-                    return;
-                }
+            if (event.type === 'touchcancel') {
+                this.#resetState();
+                return;
+            }
 
-                if (event.cancelable) {
-                    event.preventDefault();
-                }
+            const value = this.#getEventValue(event);
 
-                const value = this.#getEventValue(event);
+            if (value !== null) {
+                this.setValue(value);
+            } else {
+                this.#refresh();
+            }
 
-                if (value !== null) {
-                    this.setValue(value);
-                }
-            },
-            (event) => {
-                if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
-                    return;
-                }
+            this.#dragging = false;
+            this.#triggerTooltip('drag', false);
 
-                if (event.type === 'touchcancel') {
-                    this.#resetState();
-                    return;
-                }
+            // Force a redraw before restoring the configured transition.
+            $.rect(this.#filledContainer);
+            $.setStyle(this.#filledContainer, { transition: '' });
+        };
 
-                const value = this.#getEventValue(event);
-
-                if (value !== null) {
-                    this.setValue(value);
-                } else {
-                    this.#refresh();
-                }
-
-                this.#dragging = false;
-                this.#triggerTooltip('drag', false);
-
-                // Force a redraw before restoring the configured transition.
-                $.rect(this.#filledContainer);
-                $.setStyle(this.#filledContainer, { transition: '' });
-            },
-            {
-                debounce: false,
-                passive: false,
-                preventDefault: false,
-            },
-        );
+        const dragEvent = $.mouseDragFactory(downEvent, moveEvent, upEvent, {
+            debounce: false,
+            passive: false,
+            preventDefault: false,
+        });
 
         $.addEvent(
             this.#container,

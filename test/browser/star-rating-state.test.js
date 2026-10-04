@@ -1,5 +1,5 @@
 import { expect, test } from '#test';
-import { dispatchDragEvent } from '../support/input/drag.js';
+import { dispatchDragEvent, drag } from '../support/input/drag.js';
 
 test.beforeEach(async ({ page }) => {
     await page.evaluate(() => {
@@ -96,8 +96,7 @@ test.describe('StarRating native state synchronization', () => {
             await expect(page.locator('.starrating')).toHaveAttribute('aria-readonly', 'false');
             await page.locator('.starrating').press('ArrowUp');
             await expect(page.locator('#rating')).toHaveValue('2.5');
-            await page.evaluate(dispatchDragEvent, { pointer: 'mouse', phase: 'start', fraction: .7 });
-            await page.evaluate(dispatchDragEvent, { pointer: 'mouse', phase: 'end', fraction: .7 });
+            await drag(page, '.starrating', { from: .5, to: .68 });
             await expect(page.locator('#rating')).toHaveValue('3.5');
             await page.evaluate(dispatchDragEvent, { pointer: 'touch', phase: 'start', fraction: .9 });
             await page.evaluate(dispatchDragEvent, { pointer: 'touch', phase: 'end', fraction: .9 });

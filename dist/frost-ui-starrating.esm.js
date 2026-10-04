@@ -288,7 +288,7 @@ var StarRating = class extends BaseComponent {
 			event.preventDefault();
 			this.setValue(value);
 		});
-		const dragEvent = $.mouseDragFactory((event) => {
+		const downEvent = (event) => {
 			if (!this.node || event.type === "mousedown" && event.button !== 0 || this.#isReadOnly() || $.is(this.node, ":disabled")) return false;
 			const value = this.#getEventValue(event);
 			if (value === null) return false;
@@ -299,12 +299,14 @@ var StarRating = class extends BaseComponent {
 			this.setValue(value);
 			if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return false;
 			this.#triggerTooltip("drag");
-		}, (event) => {
+		};
+		const moveEvent = (event) => {
 			if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return;
 			if (event.cancelable) event.preventDefault();
 			const value = this.#getEventValue(event);
 			if (value !== null) this.setValue(value);
-		}, (event) => {
+		};
+		const upEvent = (event) => {
 			if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return;
 			if (event.type === "touchcancel") {
 				this.#resetState();
@@ -317,7 +319,8 @@ var StarRating = class extends BaseComponent {
 			this.#triggerTooltip("drag", false);
 			$.rect(this.#filledContainer);
 			$.setStyle(this.#filledContainer, { transition: "" });
-		}, {
+		};
+		const dragEvent = $.mouseDragFactory(downEvent, moveEvent, upEvent, {
 			debounce: false,
 			passive: false,
 			preventDefault: false

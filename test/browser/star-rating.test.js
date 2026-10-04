@@ -1,5 +1,5 @@
 import { expect, test } from '#test';
-import { dispatchDragEvent } from '../support/input/drag.js';
+import { dispatchDragEvent, drag } from '../support/input/drag.js';
 
 test.describe('StarRating', () => {
     test.beforeEach(async ({ page }) => {
@@ -941,19 +941,10 @@ test.describe('StarRating', () => {
                     UI.StarRating.init($.findOne('#rating'), { tooltip: false });
                 });
 
-                const slider = page.locator('.starrating');
-                const box = await slider.boundingBox();
-                const y = box.y + (box.height / 2);
-                await page.mouse.move(box.x + 1, y);
-                await page.mouse.down();
-                await page.mouse.move(box.x + box.width - 1, y);
-                await page.mouse.up();
+                await drag(page, '.starrating', { from: .01, to: .99 });
                 await expect(page.locator('#rating')).toHaveValue('5');
 
-                await page.mouse.move(box.x + box.width - 1, y);
-                await page.mouse.down();
-                await page.mouse.move(box.x + 1, y);
-                await page.mouse.up();
+                await drag(page, '.starrating', { from: .99, to: .01 });
                 await expect(page.locator('#rating')).toHaveValue('1');
             });
 

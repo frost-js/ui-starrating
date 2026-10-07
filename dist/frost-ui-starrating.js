@@ -115,23 +115,23 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			stars: "stars"
 		};
 		#ariaHidden;
-		#container;
+		#container = null;
 		#dragging = false;
-		#filledContainer;
-		#form;
+		#filledContainer = null;
+		#form = null;
 		#generatedLabelIds = /* @__PURE__ */ new Map();
 		#hidden;
 		#max = 5;
 		#min = 0;
-		#observer;
-		#outerContainer;
+		#observer = null;
+		#outerContainer = null;
 		#precision = 0;
-		#resetHandler;
+		#resetHandler = null;
 		#rtl = false;
 		#stars = 5;
 		#step = 1;
 		#tabIndex;
-		#tooltip;
+		#tooltip = null;
 		#tooltipTriggers = /* @__PURE__ */ new Set();
 		/**
 		* Creates a StarRating.
@@ -320,7 +320,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				event.preventDefault();
 				this.setValue(value);
 			});
-			const downEvent = (event) => {
+			const downHandler = (event) => {
 				if (!this.node || event.type === "mousedown" && event.button !== 0 || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return false;
 				const value = this.#getEventValue(event);
 				if (value === null) return false;
@@ -332,13 +332,13 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				if (!this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return false;
 				this.#triggerTooltip("drag");
 			};
-			const moveEvent = (event) => {
+			const moveHandler = (event) => {
 				if (!this.node || !this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;
 				if (event.cancelable) event.preventDefault();
 				const value = this.#getEventValue(event);
 				if (value !== null) this.setValue(value);
 			};
-			const upEvent = (event) => {
+			const upHandler = (event) => {
 				if (!this.node || !this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;
 				if (event.type === "touchcancel") {
 					this.#resetState();
@@ -352,12 +352,12 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				_fr0st_query.default.rect(this.#filledContainer);
 				_fr0st_query.default.setStyle(this.#filledContainer, { transition: "" });
 			};
-			const dragEvent = _fr0st_query.default.mouseDragFactory(downEvent, moveEvent, upEvent, {
+			const dragHandler = _fr0st_query.default.mouseDragFactory(downHandler, moveHandler, upHandler, {
 				debounce: false,
 				passive: false,
 				preventDefault: false
 			});
-			_fr0st_query.default.addEvent(this.#container, "mousedown.ui.starrating touchstart.ui.starrating", dragEvent);
+			_fr0st_query.default.addEvent(this.#container, "mousedown.ui.starrating touchstart.ui.starrating", dragHandler);
 			if (this.options.hover) {
 				_fr0st_query.default.addEvent(this.#container, "mousemove.ui.starrating", _fr0st_query.default.debounce((event) => {
 					if (!this.node || this.#dragging || this.#isReadOnly() || _fr0st_query.default.is(this.node, ":disabled")) return;

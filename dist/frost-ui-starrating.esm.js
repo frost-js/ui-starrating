@@ -83,23 +83,23 @@ var StarRating = class extends BaseComponent {
 		stars: "stars"
 	};
 	#ariaHidden;
-	#container;
+	#container = null;
 	#dragging = false;
-	#filledContainer;
-	#form;
+	#filledContainer = null;
+	#form = null;
 	#generatedLabelIds = /* @__PURE__ */ new Map();
 	#hidden;
 	#max = 5;
 	#min = 0;
-	#observer;
-	#outerContainer;
+	#observer = null;
+	#outerContainer = null;
 	#precision = 0;
-	#resetHandler;
+	#resetHandler = null;
 	#rtl = false;
 	#stars = 5;
 	#step = 1;
 	#tabIndex;
-	#tooltip;
+	#tooltip = null;
 	#tooltipTriggers = /* @__PURE__ */ new Set();
 	/**
 	* Creates a StarRating.
@@ -288,7 +288,7 @@ var StarRating = class extends BaseComponent {
 			event.preventDefault();
 			this.setValue(value);
 		});
-		const downEvent = (event) => {
+		const downHandler = (event) => {
 			if (!this.node || event.type === "mousedown" && event.button !== 0 || this.#isReadOnly() || $.is(this.node, ":disabled")) return false;
 			const value = this.#getEventValue(event);
 			if (value === null) return false;
@@ -300,13 +300,13 @@ var StarRating = class extends BaseComponent {
 			if (!this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return false;
 			this.#triggerTooltip("drag");
 		};
-		const moveEvent = (event) => {
+		const moveHandler = (event) => {
 			if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return;
 			if (event.cancelable) event.preventDefault();
 			const value = this.#getEventValue(event);
 			if (value !== null) this.setValue(value);
 		};
-		const upEvent = (event) => {
+		const upHandler = (event) => {
 			if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return;
 			if (event.type === "touchcancel") {
 				this.#resetState();
@@ -320,12 +320,12 @@ var StarRating = class extends BaseComponent {
 			$.rect(this.#filledContainer);
 			$.setStyle(this.#filledContainer, { transition: "" });
 		};
-		const dragEvent = $.mouseDragFactory(downEvent, moveEvent, upEvent, {
+		const dragHandler = $.mouseDragFactory(downHandler, moveHandler, upHandler, {
 			debounce: false,
 			passive: false,
 			preventDefault: false
 		});
-		$.addEvent(this.#container, "mousedown.ui.starrating touchstart.ui.starrating", dragEvent);
+		$.addEvent(this.#container, "mousedown.ui.starrating touchstart.ui.starrating", dragHandler);
 		if (this.options.hover) {
 			$.addEvent(this.#container, "mousemove.ui.starrating", $.debounce((event) => {
 				if (!this.node || this.#dragging || this.#isReadOnly() || $.is(this.node, ":disabled")) return;

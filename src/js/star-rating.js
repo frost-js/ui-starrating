@@ -65,23 +65,23 @@ export default class StarRating extends BaseComponent {
     };
 
     #ariaHidden;
-    #container;
+    #container = null;
     #dragging = false;
-    #filledContainer;
-    #form;
+    #filledContainer = null;
+    #form = null;
     #generatedLabelIds = new Map();
     #hidden;
     #max = 5;
     #min = 0;
-    #observer;
-    #outerContainer;
+    #observer = null;
+    #outerContainer = null;
     #precision = 0;
-    #resetHandler;
+    #resetHandler = null;
     #rtl = false;
     #stars = 5;
     #step = 1;
     #tabIndex;
-    #tooltip;
+    #tooltip = null;
     #tooltipTriggers = new Set();
 
     /**
@@ -371,7 +371,7 @@ export default class StarRating extends BaseComponent {
             this.setValue(value);
         });
 
-        const downEvent = (event) => {
+        const downHandler = (event) => {
             if (
                 !this.node ||
                 (event.type === 'mousedown' && event.button !== 0) ||
@@ -406,7 +406,7 @@ export default class StarRating extends BaseComponent {
             this.#triggerTooltip('drag');
         };
 
-        const moveEvent = (event) => {
+        const moveHandler = (event) => {
             if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
                 return;
             }
@@ -422,7 +422,7 @@ export default class StarRating extends BaseComponent {
             }
         };
 
-        const upEvent = (event) => {
+        const upHandler = (event) => {
             if (!this.node || !this.#dragging || this.#isReadOnly() || $.is(this.node, ':disabled')) {
                 return;
             }
@@ -448,7 +448,7 @@ export default class StarRating extends BaseComponent {
             $.setStyle(this.#filledContainer, { transition: '' });
         };
 
-        const dragEvent = $.mouseDragFactory(downEvent, moveEvent, upEvent, {
+        const dragHandler = $.mouseDragFactory(downHandler, moveHandler, upHandler, {
             debounce: false,
             passive: false,
             preventDefault: false,
@@ -457,7 +457,7 @@ export default class StarRating extends BaseComponent {
         $.addEvent(
             this.#container,
             'mousedown.ui.starrating touchstart.ui.starrating',
-            dragEvent,
+            dragHandler,
         );
 
         if (this.options.hover) {

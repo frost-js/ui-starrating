@@ -430,6 +430,7 @@ test.describe('StarRating', () => {
             page.on('pageerror', (error) => errors.push(error.message));
             const instance = await page.evaluateHandle(() => {
                 const input = $.findOne('#rating');
+                $.setAttribute(input, 'aria-describedby', 'help');
                 const component = UI.StarRating.init(input);
                 const slider = $.findOne('.starrating');
                 const rect = $.rect(slider);
@@ -451,6 +452,7 @@ test.describe('StarRating', () => {
 
             await expect(page.locator('.starrating')).toHaveCount(0);
             await expect(page.locator('.tooltip')).toHaveCount(0);
+            await expect(page.locator('#rating')).toHaveAttribute('aria-describedby', 'help');
             expect(errors).toEqual([]);
             expect(await instance.evaluate((value) => value.node)).toBeNull();
         });
@@ -1483,6 +1485,77 @@ test.describe('StarRating', () => {
             await expect(page.locator('.tooltip')).toHaveCount(0);
             await expect(slider).not.toHaveAttribute('data-ui-title');
         });
+    });
+
+    test.describe('tooltip descriptions', () => {
+        test('preserves help descriptions while showing and hiding the tooltip', async ({ page }) => {
+            await page.evaluate(() => {
+                $.append(document.body, '<p id="help">First help</p><p id="other-help">Second help</p>');
+                $.setAttribute('#rating', 'aria-describedby', 'help other-help');
+                $.setValue('#rating', 2);
+                UI.StarRating.init($.findOne('#rating'));
+            });
+
+            const slider = page.locator('.starrating');
+            await slider.focus();
+            await expect(page.getByRole('tooltip')).toBeVisible();
+            const tooltipId = await page.getByRole('tooltip').getAttribute('id');
+            await expect(slider).toHaveAttribute('aria-describedby', `help other-help ${tooltipId}`);
+            await expect(slider).toHaveAccessibleDescription('First help Second help 2 stars');
+
+            await slider.dispatchEvent('mouseenter');
+            await slider.dispatchEvent('mouseleave');
+            await page.evaluate(() => $('#rating').starrating('setValue', 3));
+            await expect(slider).toHaveAttribute('aria-describedby', `help other-help ${tooltipId}`);
+            await expect(slider).toHaveAccessibleDescription('First help Second help 3 stars');
+            await expect(page.locator('#rating')).toHaveAttribute('aria-describedby', 'help other-help');
+
+            await page.locator('#rating2').focus();
+            await expect(page.getByRole('tooltip')).toHaveCount(0);
+            await expect(slider).toHaveAttribute('aria-describedby', 'help other-help');
+            await expect(slider).toHaveAccessibleDescription('First help Second help');
+        });
+
+        for (const help of [false, true]) {
+            test(`preserves the tooltip reference during native state updates (help=${help})`, async ({ page }) => {
+                await page.evaluate((help) => {
+                    $.append(document.body, '<p id="help">Help text</p><p id="other-help">Updated help</p>');
+                    if (help) {
+                        $.setAttribute('#rating', 'aria-describedby', 'help');
+                    }
+                    $.setValue('#rating', 2);
+                    UI.StarRating.init($.findOne('#rating'));
+                }, help);
+
+                const slider = page.locator('.starrating');
+                await slider.focus();
+                await expect(page.getByRole('tooltip')).toBeVisible();
+                const tooltipId = await page.getByRole('tooltip').getAttribute('id');
+                const description = help ? `help ${tooltipId}` : tooltipId;
+                await expect(slider).toHaveAttribute('aria-describedby', description);
+
+                await page.evaluate(() => $.setAttribute('#rating', 'aria-invalid', 'true'));
+                await expect(slider).toHaveAttribute('aria-invalid', 'true');
+                await expect(slider).toHaveAttribute('aria-describedby', description);
+                await page.evaluate(() => $.setAttribute('#rating', 'aria-describedby', 'other-help'));
+                await expect(slider).toHaveAttribute('aria-describedby', `other-help ${tooltipId}`);
+                await expect(slider).toHaveAccessibleDescription('Updated help 2 stars');
+                await page.evaluate(() => $.removeAttribute('#rating', 'aria-describedby'));
+                await expect(slider).toHaveAttribute('aria-describedby', tooltipId);
+                await expect(slider).toHaveAccessibleDescription('2 stars');
+
+                await page.evaluate(() => $('#rating').starrating('disable'));
+                await expect(page.getByRole('tooltip')).toHaveCount(0);
+                await expect(slider).not.toHaveAttribute('aria-describedby');
+                await page.locator('#rating2').focus();
+                await page.evaluate(() => $('#rating').starrating('enable'));
+                await slider.focus();
+                await expect(page.getByRole('tooltip')).toBeVisible();
+                await expect(page.getByRole('tooltip')).not.toHaveAttribute('id', tooltipId);
+                const updatedId = await page.getByRole('tooltip').getAttribute('id');
+                await expect(slider).toHaveAttribute('aria-describedby', updatedId);
+            });
+        }
     });
 
     test.describe('customization', () => {

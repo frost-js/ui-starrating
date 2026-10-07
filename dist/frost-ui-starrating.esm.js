@@ -100,6 +100,7 @@ var StarRating = class extends BaseComponent {
 	#step = 1;
 	#tabIndex;
 	#tooltip = null;
+	#tooltipId;
 	#tooltipTriggers = /* @__PURE__ */ new Set();
 	/**
 	* Creates a StarRating.
@@ -172,6 +173,7 @@ var StarRating = class extends BaseComponent {
 		this.#outerContainer = null;
 		this.#resetHandler = null;
 		this.#tooltip = null;
+		this.#tooltipId = null;
 		this.#tooltipTriggers = null;
 		super.dispose();
 	}
@@ -409,6 +411,25 @@ var StarRating = class extends BaseComponent {
 				if (attribute !== "aria-required") $.removeAttribute(this.#container, attribute);
 			} else $.setAttribute(this.#container, { [attribute]: value });
 		}
+		this.#refreshTooltip();
+	}
+	/**
+	* Updates the public Tooltip using the combined hover, focus, and drag state.
+	*/
+	#refreshTooltip() {
+		if (!this.node || !this.#tooltip) return;
+		if ($.is(this.node, ":disabled")) this.#tooltip.hide();
+		else if (this.#tooltipTriggers.size) {
+			const current = $.getAttribute(this.#container, "aria-describedby");
+			this.#tooltip.show();
+			const tooltipId = $.getAttribute(this.#container, "aria-describedby");
+			if (tooltipId !== current) this.#tooltipId = tooltipId;
+			const description = $.getAttribute(this.node, "aria-describedby") || "";
+			if (description || this.#tooltipId) {
+				const ids = [...new Set(`${description} ${this.#tooltipId || ""}`.trim().split(/\s+/))];
+				$.setAttribute(this.#container, "aria-describedby", ids.join(" "));
+			}
+		} else this.#tooltip.hide();
 	}
 	/**
 	* Renders the StarRating and records input and label attributes for disposal.
@@ -466,11 +487,18 @@ var StarRating = class extends BaseComponent {
 		});
 		$.before(this.node, this.#outerContainer);
 		this.#rtl = $.css(this.#container, "direction") === "rtl";
-		if (this.options.tooltip) this.#tooltip = Tooltip.init(this.#container, {
-			appendTo: "body",
-			placement: "top",
-			trigger: ""
-		});
+		if (this.options.tooltip) {
+			this.#tooltip = Tooltip.init(this.#container, {
+				appendTo: "body",
+				placement: "top",
+				trigger: ""
+			});
+			$.addEvent(this.#container, "hidden.ui.tooltip", (event) => {
+				this.#tooltipId = null;
+				const description = $.getAttribute(this.node, "aria-describedby");
+				if (description !== null) $.setAttribute(event.currentTarget, "aria-describedby", description);
+			});
+		}
 	}
 	/**
 	* Restores the rendered value from the input and cancels an active drag.
@@ -509,13 +537,9 @@ var StarRating = class extends BaseComponent {
 	*/
 	#triggerTooltip(type, show = true) {
 		if (!this.#tooltip) return;
-		if (show) {
-			if (!this.#tooltipTriggers.size) this.#tooltip.show();
-			this.#tooltipTriggers.add(type);
-			return;
-		}
-		this.#tooltipTriggers.delete(type);
-		if (!this.#tooltipTriggers.size) this.#tooltip.hide();
+		if (show) this.#tooltipTriggers.add(type);
+		else this.#tooltipTriggers.delete(type);
+		this.#refreshTooltip();
 	}
 };
 

@@ -132,6 +132,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		#step = 1;
 		#tabIndex;
 		#tooltip = null;
+		#tooltipId;
 		#tooltipTriggers = /* @__PURE__ */ new Set();
 		/**
 		* Creates a StarRating.
@@ -204,6 +205,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			this.#outerContainer = null;
 			this.#resetHandler = null;
 			this.#tooltip = null;
+			this.#tooltipId = null;
 			this.#tooltipTriggers = null;
 			super.dispose();
 		}
@@ -441,6 +443,25 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 					if (attribute !== "aria-required") _fr0st_query.default.removeAttribute(this.#container, attribute);
 				} else _fr0st_query.default.setAttribute(this.#container, { [attribute]: value });
 			}
+			this.#refreshTooltip();
+		}
+		/**
+		* Updates the public Tooltip using the combined hover, focus, and drag state.
+		*/
+		#refreshTooltip() {
+			if (!this.node || !this.#tooltip) return;
+			if (_fr0st_query.default.is(this.node, ":disabled")) this.#tooltip.hide();
+			else if (this.#tooltipTriggers.size) {
+				const current = _fr0st_query.default.getAttribute(this.#container, "aria-describedby");
+				this.#tooltip.show();
+				const tooltipId = _fr0st_query.default.getAttribute(this.#container, "aria-describedby");
+				if (tooltipId !== current) this.#tooltipId = tooltipId;
+				const description = _fr0st_query.default.getAttribute(this.node, "aria-describedby") || "";
+				if (description || this.#tooltipId) {
+					const ids = [...new Set(`${description} ${this.#tooltipId || ""}`.trim().split(/\s+/))];
+					_fr0st_query.default.setAttribute(this.#container, "aria-describedby", ids.join(" "));
+				}
+			} else this.#tooltip.hide();
 		}
 		/**
 		* Renders the StarRating and records input and label attributes for disposal.
@@ -498,11 +519,18 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			});
 			_fr0st_query.default.before(this.node, this.#outerContainer);
 			this.#rtl = _fr0st_query.default.css(this.#container, "direction") === "rtl";
-			if (this.options.tooltip) this.#tooltip = _fr0st_ui.Tooltip.init(this.#container, {
-				appendTo: "body",
-				placement: "top",
-				trigger: ""
-			});
+			if (this.options.tooltip) {
+				this.#tooltip = _fr0st_ui.Tooltip.init(this.#container, {
+					appendTo: "body",
+					placement: "top",
+					trigger: ""
+				});
+				_fr0st_query.default.addEvent(this.#container, "hidden.ui.tooltip", (event) => {
+					this.#tooltipId = null;
+					const description = _fr0st_query.default.getAttribute(this.node, "aria-describedby");
+					if (description !== null) _fr0st_query.default.setAttribute(event.currentTarget, "aria-describedby", description);
+				});
+			}
 		}
 		/**
 		* Restores the rendered value from the input and cancels an active drag.
@@ -541,13 +569,9 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		*/
 		#triggerTooltip(type, show = true) {
 			if (!this.#tooltip) return;
-			if (show) {
-				if (!this.#tooltipTriggers.size) this.#tooltip.show();
-				this.#tooltipTriggers.add(type);
-				return;
-			}
-			this.#tooltipTriggers.delete(type);
-			if (!this.#tooltipTriggers.size) this.#tooltip.hide();
+			if (show) this.#tooltipTriggers.add(type);
+			else this.#tooltipTriggers.delete(type);
+			this.#refreshTooltip();
 		}
 	};
 

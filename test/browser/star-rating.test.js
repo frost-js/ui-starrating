@@ -293,25 +293,6 @@ test.describe('StarRating', () => {
             });
         }
 
-        test('preserves consumer change listeners registered before and after initialization', async ({ page }) => {
-            const events = await page.evaluate(() => {
-                const node = $.findOne('#rating');
-                const events = [];
-                $.addEvent(node, 'change.ui.starrating', (event) => events.push(`before:${event.type}`));
-
-                const instance = UI.StarRating.init(node, { tooltip: false });
-                $.addEvent(node, 'change.ui.starrating', (event) => events.push(`after:${event.type}`));
-
-                instance.dispose();
-                instance.dispose();
-                $.triggerEvent(node, 'change.ui.starrating');
-
-                return events;
-            });
-
-            expect(events).toEqual(['before:change', 'after:change']);
-        });
-
         test('restores existing hidden and absent tabindex state', async ({ page }) => {
             await page.evaluate(() => {
                 $.setHtml(
@@ -384,6 +365,25 @@ test.describe('StarRating', () => {
             });
             await expect(labels.first()).not.toHaveAttribute('id');
             await expect(labels.nth(1)).toHaveAttribute('id', 'existing');
+        });
+
+        test('preserves consumer change listeners registered before and after initialization', async ({ page }) => {
+            const events = await page.evaluate(() => {
+                const node = $.findOne('#rating');
+                const events = [];
+                $.addEvent(node, 'change.ui.starrating', (event) => events.push(`before:${event.type}`));
+
+                const instance = UI.StarRating.init(node, { tooltip: false });
+                $.addEvent(node, 'change.ui.starrating', (event) => events.push(`after:${event.type}`));
+
+                instance.dispose();
+                instance.dispose();
+                $.triggerEvent(node, 'change.ui.starrating');
+
+                return events;
+            });
+
+            expect(events).toEqual(['before:change', 'after:change']);
         });
 
         test('allows repeated disposal of the same instance', async ({ page }) => {

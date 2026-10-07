@@ -94,7 +94,6 @@ var StarRating = class extends BaseComponent {
 	#observer = null;
 	#outerContainer = null;
 	#precision = 0;
-	#resetHandler = null;
 	#rtl = false;
 	#stars = 5;
 	#step = 1;
@@ -156,9 +155,6 @@ var StarRating = class extends BaseComponent {
 		for (const [label, id] of this.#generatedLabelIds || []) if ($.getAttribute(label, "id") === id) $.removeAttribute(label, "id");
 		if (this.#tooltip) this.#tooltip.dispose();
 		$.remove(this.#outerContainer);
-		$.removeEvent(this.node, "change.ui.starrating");
-		$.removeEvent(this.node, "focus.ui.starrating");
-		if (this.#form && this.#resetHandler) $.removeEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
 		if (this.#hidden) $.addClass(this.node, this.constructor.classes.hide);
 		else $.removeClass(this.node, this.constructor.classes.hide);
 		if (this.#ariaHidden === null) $.removeAttribute(this.node, "aria-hidden");
@@ -171,7 +167,6 @@ var StarRating = class extends BaseComponent {
 		this.#generatedLabelIds = null;
 		this.#observer = null;
 		this.#outerContainer = null;
-		this.#resetHandler = null;
 		this.#tooltip = null;
 		this.#tooltipId = null;
 		this.#tooltipTriggers = null;
@@ -210,18 +205,15 @@ var StarRating = class extends BaseComponent {
 	* Attaches input, keyboard, pointer, hover, and tooltip events.
 	*/
 	#events() {
-		if (this.#form) {
-			this.#resetHandler = (event) => {
-				window.setTimeout(() => {
-					if (this.node && !event.defaultPrevented) this.#resetState();
-				}, 0);
-			};
-			$.addEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
-		}
-		$.addEvent(this.node, "focus.ui.starrating", () => {
+		if (this.#form) this.listen(this.#form, "reset.ui.starrating", (event) => {
+			window.setTimeout(() => {
+				if (this.node && !event.defaultPrevented) this.#resetState();
+			}, 0);
+		});
+		this.listen(this.node, "focus.ui.starrating", () => {
 			$.focus(this.#container);
 		});
-		$.addEvent(this.node, "change.ui.starrating", (event) => {
+		this.listen(this.node, "change.ui.starrating", (event) => {
 			if (!event.skipUpdate) this.#refresh();
 		});
 		this.#observer = new MutationObserver(() => {

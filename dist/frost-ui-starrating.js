@@ -126,7 +126,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		#observer = null;
 		#outerContainer = null;
 		#precision = 0;
-		#resetHandler = null;
 		#rtl = false;
 		#stars = 5;
 		#step = 1;
@@ -188,9 +187,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			for (const [label, id] of this.#generatedLabelIds || []) if (_fr0st_query.default.getAttribute(label, "id") === id) _fr0st_query.default.removeAttribute(label, "id");
 			if (this.#tooltip) this.#tooltip.dispose();
 			_fr0st_query.default.remove(this.#outerContainer);
-			_fr0st_query.default.removeEvent(this.node, "change.ui.starrating");
-			_fr0st_query.default.removeEvent(this.node, "focus.ui.starrating");
-			if (this.#form && this.#resetHandler) _fr0st_query.default.removeEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
 			if (this.#hidden) _fr0st_query.default.addClass(this.node, this.constructor.classes.hide);
 			else _fr0st_query.default.removeClass(this.node, this.constructor.classes.hide);
 			if (this.#ariaHidden === null) _fr0st_query.default.removeAttribute(this.node, "aria-hidden");
@@ -203,7 +199,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			this.#generatedLabelIds = null;
 			this.#observer = null;
 			this.#outerContainer = null;
-			this.#resetHandler = null;
 			this.#tooltip = null;
 			this.#tooltipId = null;
 			this.#tooltipTriggers = null;
@@ -242,18 +237,15 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		* Attaches input, keyboard, pointer, hover, and tooltip events.
 		*/
 		#events() {
-			if (this.#form) {
-				this.#resetHandler = (event) => {
-					window.setTimeout(() => {
-						if (this.node && !event.defaultPrevented) this.#resetState();
-					}, 0);
-				};
-				_fr0st_query.default.addEvent(this.#form, "reset.ui.starrating", this.#resetHandler);
-			}
-			_fr0st_query.default.addEvent(this.node, "focus.ui.starrating", () => {
+			if (this.#form) this.listen(this.#form, "reset.ui.starrating", (event) => {
+				window.setTimeout(() => {
+					if (this.node && !event.defaultPrevented) this.#resetState();
+				}, 0);
+			});
+			this.listen(this.node, "focus.ui.starrating", () => {
 				_fr0st_query.default.focus(this.#container);
 			});
-			_fr0st_query.default.addEvent(this.node, "change.ui.starrating", (event) => {
+			this.listen(this.node, "change.ui.starrating", (event) => {
 				if (!event.skipUpdate) this.#refresh();
 			});
 			this.#observer = new MutationObserver(() => {

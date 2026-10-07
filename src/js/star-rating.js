@@ -76,7 +76,6 @@ export default class StarRating extends BaseComponent {
     #observer = null;
     #outerContainer = null;
     #precision = 0;
-    #resetHandler = null;
     #rtl = false;
     #stars = 5;
     #step = 1;
@@ -179,12 +178,6 @@ export default class StarRating extends BaseComponent {
         }
 
         $.remove(this.#outerContainer);
-        $.removeEvent(this.node, 'change.ui.starrating');
-        $.removeEvent(this.node, 'focus.ui.starrating');
-
-        if (this.#form && this.#resetHandler) {
-            $.removeEvent(this.#form, 'reset.ui.starrating', this.#resetHandler);
-        }
 
         if (this.#hidden) {
             $.addClass(this.node, this.constructor.classes.hide);
@@ -210,7 +203,6 @@ export default class StarRating extends BaseComponent {
         this.#generatedLabelIds = null;
         this.#observer = null;
         this.#outerContainer = null;
-        this.#resetHandler = null;
         this.#tooltip = null;
         this.#tooltipId = null;
         this.#tooltipTriggers = null;
@@ -270,23 +262,21 @@ export default class StarRating extends BaseComponent {
      */
     #events() {
         if (this.#form) {
-            this.#resetHandler = (event) => {
+            this.listen(this.#form, 'reset.ui.starrating', (event) => {
                 // Read the value after the browser completes its native reset.
                 window.setTimeout(() => {
                     if (this.node && !event.defaultPrevented) {
                         this.#resetState();
                     }
                 }, 0);
-            };
-
-            $.addEvent(this.#form, 'reset.ui.starrating', this.#resetHandler);
+            });
         }
 
-        $.addEvent(this.node, 'focus.ui.starrating', () => {
+        this.listen(this.node, 'focus.ui.starrating', () => {
             $.focus(this.#container);
         });
 
-        $.addEvent(this.node, 'change.ui.starrating', (event) => {
+        this.listen(this.node, 'change.ui.starrating', (event) => {
             if (!event.skipUpdate) {
                 this.#refresh();
             }

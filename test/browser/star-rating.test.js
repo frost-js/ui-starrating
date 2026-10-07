@@ -24,6 +24,52 @@ test.describe('StarRating', () => {
             });
         }
 
+        test('rejects non-element arguments without disturbing an existing instance', async ({ page }) => {
+            const state = await page.evaluate(() => {
+                const node = $.findOne('#rating');
+                const instance = UI.StarRating.init(node);
+                const html = $.getHtml(document.body);
+                const errors = [];
+
+                for (const [name, argument] of [
+                    ['null', null],
+                    ['undefined', undefined],
+                    ['selector', '#rating'],
+                    ['malformed selector', '['],
+                    ['array', [node]],
+                    ['QuerySet', $('#rating')],
+                    ['document', document],
+                    ['text node', document.createTextNode('text')],
+                ]) {
+                    for (const [method, init] of [
+                        ['constructor', (node) => new UI.StarRating(node)],
+                        ['init', (node) => UI.StarRating.init(node)],
+                    ]) {
+                        let message = null;
+
+                        try {
+                            init(argument);
+                        } catch (error) {
+                            message = `${error.name}: ${error.message}`;
+                        }
+
+                        errors.push({ name, method, message });
+                    }
+                }
+
+                return {
+                    errors,
+                    unchanged: $.getHtml(document.body) === html &&
+                        $.getData(node, UI.StarRating.DATA_KEY) === instance,
+                };
+            });
+
+            for (const { name, method, message } of state.errors) {
+                expect(message, `${name} (${method})`).toBe('TypeError: StarRating must be created on a number input element.');
+            }
+            expect(state.unchanged).toBe(true);
+        });
+
         for (const { tag, type } of [
             { tag: 'div' },
             { tag: 'select' },

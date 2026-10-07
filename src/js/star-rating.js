@@ -91,7 +91,7 @@ export default class StarRating extends BaseComponent {
      * @throws {TypeError} When the node is not a number input element.
      */
     constructor(node, options) {
-        if (!$.is(node, 'input[type="number"]')) {
+        if (!$._isElement(node) || !$.is(node, 'input[type="number"]')) {
             throw new TypeError('StarRating must be created on a number input element.');
         }
 

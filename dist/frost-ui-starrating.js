@@ -140,7 +140,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		* @throws {TypeError} When the node is not a number input element.
 		*/
 		constructor(node, options) {
-			if (!_fr0st_query.default.is(node, "input[type=\"number\"]")) throw new TypeError("StarRating must be created on a number input element.");
+			if (!_fr0st_query.default._isElement(node) || !_fr0st_query.default.is(node, "input[type=\"number\"]")) throw new TypeError("StarRating must be created on a number input element.");
 			super(node, options);
 			try {
 				this.#form = _fr0st_query.default.getProperty(this.node, "form");

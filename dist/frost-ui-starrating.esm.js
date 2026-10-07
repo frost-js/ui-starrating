@@ -108,7 +108,7 @@ var StarRating = class extends BaseComponent {
 	* @throws {TypeError} When the node is not a number input element.
 	*/
 	constructor(node, options) {
-		if (!$.is(node, "input[type=\"number\"]")) throw new TypeError("StarRating must be created on a number input element.");
+		if (!$._isElement(node) || !$.is(node, "input[type=\"number\"]")) throw new TypeError("StarRating must be created on a number input element.");
 		super(node, options);
 		try {
 			this.#form = $.getProperty(this.node, "form");

@@ -282,7 +282,7 @@ export default class StarRating extends BaseComponent {
             }
         });
 
-        this.#observer = new MutationObserver(() => {
+        this.#observer = new window.MutationObserver(() => {
             if (!this.node) {
                 return;
             }

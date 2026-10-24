@@ -216,7 +216,7 @@ var StarRating = class extends BaseComponent {
 		this.listen(this.node, "change.ui.starrating", (event) => {
 			if (!event.skipUpdate) this.#refresh();
 		});
-		this.#observer = new MutationObserver(() => {
+		this.#observer = new window.MutationObserver(() => {
 			if (!this.node) return;
 			this.#refreshState();
 		});

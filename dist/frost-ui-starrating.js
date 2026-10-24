@@ -248,7 +248,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			this.listen(this.node, "change.ui.starrating", (event) => {
 				if (!event.skipUpdate) this.#refresh();
 			});
-			this.#observer = new MutationObserver(() => {
+			this.#observer = new window.MutationObserver(() => {
 				if (!this.node) return;
 				this.#refreshState();
 			});

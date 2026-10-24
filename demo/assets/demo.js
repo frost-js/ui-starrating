@@ -1,5 +1,5 @@
 const $ = globalThis.fQuery;
-const UI = globalThis.UI;
+const { StarRating } = globalThis.UI;
 const themeKey = 'frostui-starrating-demo-theme';
 
 const setTheme = (theme) => {
@@ -140,7 +140,7 @@ $.ready(() => {
             }
             case 'init': {
                 const existing = $.getData(apiInput, 'starrating');
-                const component = UI.StarRating.init(apiInput);
+                const component = StarRating.init(apiInput);
                 logEvent(
                     existing ?
                         'init() returned the existing instance.' :

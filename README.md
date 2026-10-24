@@ -360,11 +360,10 @@ npm i -D sass
 `src/styles.scss`
 
 ```scss
-@use "@fr0st/ui-starrating/src/scss/vars" with (
+@use "@fr0st/ui-starrating/src/scss/starrating" with (
     $starrating-color: #6750a4,
     $starrating-disabled-opacity: .5
 );
-@use "@fr0st/ui-starrating/src/scss/starrating";
 ```
 
 Compile the entry point with npm package resolution enabled:
@@ -373,7 +372,7 @@ Compile the entry point with npm package resolution enabled:
 npx sass --load-path=node_modules src/styles.scss dist/styles.css
 ```
 
-Configure the [component variables](./src/scss/vars.scss) before loading the `starrating` module. All variables have `!default` values. Include Frost UI CSS separately. Build tools that already resolve Sass modules from npm packages do not need the explicit load path.
+The `starrating` module forwards the [component variables](./src/scss/_vars.scss), all of which have `!default` values. Include Frost UI CSS separately. Build tools that already resolve Sass modules from npm packages do not need the explicit load path.
 
 ## Themes and RTL
 

@@ -271,8 +271,6 @@ $.addEvent(
 
 The underlying event type is `change`; fQuery exposes `event.namespace` as `ui.starrating`. Setting or selecting the current normalized value again does not emit another event. Hover preview changes only the visible fill and tooltip; it does not commit a value or change the slider's accessible value. A change event dispatched on the input refreshes the rendered control from the native value.
 
-Native form resets cancel active dragging and refresh the visible rating, accessible value, and tooltip after the browser restores the input, without emitting a change event. This also works for read-only ratings and inputs associated with an external form through the `form` attribute. Canceled resets leave the current interaction intact.
-
 Touch cancellation ends the active drag and restores the latest committed rating without emitting a change event. Ratings committed during the drag are preserved.
 
 Calling `disable()` stops an active drag, clears any hover preview, and restores the latest committed rating and tooltip text without emitting a change event. If a focus or change handler disables or disposes the component during drag startup, startup stops.
@@ -316,9 +314,14 @@ Pass an options object to initialize every matched element, or pass a public met
 - Handled slider keys prevent page scrolling.
 - Disabled ratings leave the tab order and ignore keyboard and pointer interaction.
 - Display-only and native read-only ratings expose `aria-readonly="true"`, remain focusable, and ignore editing interaction.
-- The original input remains the submitted form field and preserves native value, required, disabled, min, max, and step semantics.
 
 Applications remain responsible for a meaningful label, instructions, validation feedback, and sufficient contrast when overriding the component color. `ratingText` should describe the rating in the surrounding language and scale.
+
+## Forms
+
+The original input remains the submitted form field and preserves native value, required, disabled, min, max, and step semantics.
+
+Native form resets cancel active dragging and refresh the visible rating, accessible value, and tooltip after the browser restores the input, without emitting a change event. This also works for read-only ratings and inputs associated with an external form through the `form` attribute. Canceled resets leave the current interaction intact.
 
 ## Customization
 

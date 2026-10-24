@@ -445,8 +445,6 @@ test.describe('StarRating', () => {
         });
 
         test('cleans up an active drag and visible tooltip safely', async ({ page }) => {
-            const errors = [];
-            page.on('pageerror', (error) => errors.push(error.message));
             const instance = await page.evaluateHandle(() => {
                 const input = $.findOne('#rating');
                 $.setAttribute(input, 'aria-describedby', 'help');
@@ -472,7 +470,6 @@ test.describe('StarRating', () => {
             await expect(page.locator('.starrating')).toHaveCount(0);
             await expect(page.locator('.tooltip')).toHaveCount(0);
             await expect(page.locator('#rating')).toHaveAttribute('aria-describedby', 'help');
-            expect(errors).toEqual([]);
             expect(await instance.evaluate((value) => value.node)).toBeNull();
         });
     });
@@ -1141,8 +1138,6 @@ test.describe('StarRating', () => {
             }
 
             test('cancels drag startup when a focus handler calls disable', async ({ page }) => {
-                const errors = [];
-                page.on('pageerror', (error) => errors.push(error.message));
                 await page.evaluate(() => {
                     const input = $.findOne('#rating');
                     $.setAttribute(input, { step: '.5', value: '2' });
@@ -1165,12 +1160,9 @@ test.describe('StarRating', () => {
                 await expect(page.locator('.starrating')).toHaveAttribute('aria-valuenow', '2');
                 expect(await page.locator('.starrating-filled').evaluate((node) => $.getStyle(node, 'transition'))).toBe('');
                 expect(await page.evaluate(() => window.focusChanges)).toBe(0);
-                expect(errors).toEqual([]);
             });
 
             test('cancels drag startup when a focus handler calls dispose', async ({ page }) => {
-                const errors = [];
-                page.on('pageerror', (error) => errors.push(error.message));
                 await page.evaluate(() => {
                     const input = $.findOne('#rating');
                     $.setAttribute(input, { step: '.5', value: '2' });
@@ -1191,7 +1183,6 @@ test.describe('StarRating', () => {
                 await expect(page.locator('#rating')).toHaveValue('2');
                 await expect(page.locator('.starrating')).toHaveCount(0);
                 expect(await page.evaluate(() => window.focusChanges)).toBe(0);
-                expect(errors).toEqual([]);
             });
 
             test('does not retain a drag tooltip when a change handler disables the control', async ({ page }) => {

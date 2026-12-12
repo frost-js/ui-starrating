@@ -321,6 +321,8 @@ Applications remain responsible for a meaningful label, instructions, validation
 
 The original input remains the submitted form field and preserves native value, required, disabled, min, max, and step semantics.
 
+StarRating fills in missing `min`, `max` and `step` attributes from the effective settings. If the maximum falls between steps, the generated native step is `any` so the exact maximum remains valid. The slider still snaps intermediate ratings to the configured step. Disposal removes generated attributes that the application has left unchanged.
+
 Native form resets cancel active dragging and refresh the visible rating, accessible value, and tooltip after the browser restores the input, without emitting a change event. This also works for read-only ratings and inputs associated with an external form through the `form` attribute. Canceled resets leave the current interaction intact.
 
 ## Customization

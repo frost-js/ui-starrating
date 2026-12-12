@@ -16,6 +16,55 @@ test.describe('StarRating forms', () => {
     });
 
     test.describe('submission', () => {
+        for (const { name, options, value, step } of [
+            { name: 'a fractional step', options: { step: .5 }, value: 3.5, step: '0.5' },
+            { name: 'a fractional minimum', options: { min: .25, max: 4.75, step: .5 }, value: 3.75, step: '0.5' },
+            { name: 'an unrestricted step', options: { step: 'any' }, value: 3.125, step: 'any' },
+            { name: 'a maximum between steps', options: { max: 4.75, step: .5 }, value: 4.75, step: 'any' },
+        ]) {
+            test(`submits a rating configured with ${name} through JavaScript`, async ({ page }) => {
+                await page.evaluate(({ options, value }) => {
+                    $.setHtml(document.body, '<form id="form"><input id="rating" name="rating" type="number" required></form>');
+                    const form = $.findOne('#form');
+                    form.addEventListener('submit', (event) => {
+                        event.preventDefault();
+                        window.submittedRating = new FormData(form).get('rating');
+                    });
+                    UI.StarRating.init($.findOne('#rating'), { ...options, tooltip: false }).setValue(value);
+                    form.requestSubmit();
+                }, { options, value });
+
+                const input = page.locator('#rating');
+                await expect(input).toHaveAttribute('min', String(options.min ?? 0));
+                await expect(input).toHaveAttribute('max', String(options.max ?? 5));
+                await expect(input).toHaveAttribute('step', step);
+                expect(await input.evaluate((node) => node.validity.valid)).toBe(true);
+                expect(await page.evaluate(() => window.submittedRating)).toBe(String(value));
+
+                await input.evaluate((node) => $.getData(node, 'starrating').dispose());
+                await expect(input).not.toHaveAttribute('min');
+                await expect(input).not.toHaveAttribute('max');
+                await expect(input).not.toHaveAttribute('step');
+            });
+        }
+
+        test('preserves authored constraints and later changes on disposal', async ({ page }) => {
+            const input = page.locator('#rating');
+            await input.evaluate((node) => {
+                $.getData(node, 'starrating').dispose();
+                node.min = '1';
+                const component = UI.StarRating.init(node, { min: 0, step: 1, tooltip: false });
+                component.setValue(3.5);
+                node.max = '4';
+                component.dispose();
+            });
+
+            await expect(input).toHaveValue('3.5');
+            await expect(input).toHaveAttribute('min', '1');
+            await expect(input).toHaveAttribute('max', '4');
+            await expect(input).toHaveAttribute('step', '0.5');
+        });
+
         test('preserves native validation and submission with the input hidden from assistive technology', async ({ page }) => {
             await page.evaluate(() => {
                 $.setHtml(document.body,

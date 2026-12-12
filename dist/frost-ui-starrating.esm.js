@@ -87,6 +87,7 @@ var StarRating = class extends BaseComponent {
 	#dragging = false;
 	#filledContainer = null;
 	#form = null;
+	#generatedConstraints = {};
 	#generatedLabelIds = /* @__PURE__ */ new Map();
 	#hidden;
 	#max = 5;
@@ -128,6 +129,14 @@ var StarRating = class extends BaseComponent {
 			const stepAttribute = $.getAttribute(this.node, "step");
 			const step = parseNumber(stepAttribute ?? this.options.step, NaN);
 			this.#step = step > 0 ? step : null;
+			if (minAttribute === null) this.#generatedConstraints.min = this.#min;
+			if (maxAttribute === null) this.#generatedConstraints.max = this.#max;
+			if (stepAttribute === null) {
+				const steps = this.#step === null ? NaN : (this.#max - this.#min) / this.#step;
+				const aligned = Math.abs(steps - Math.round(steps)) <= Number.EPSILON * Math.max(1, steps);
+				this.#generatedConstraints.step = aligned ? this.#step : "any";
+			}
+			$.setAttribute(this.node, this.#generatedConstraints);
 			this.#precision = Math.max(getDecimalPlaces(this.#min), getDecimalPlaces(this.#max), this.#step === null ? 0 : getDecimalPlaces(this.#step));
 			const focused = $.is(this.node, ":focus");
 			this.#render();
@@ -152,6 +161,7 @@ var StarRating = class extends BaseComponent {
 		if (!this.node) return;
 		this.#observer?.disconnect();
 		this.#dragging = false;
+		for (const [attribute, value] of Object.entries(this.#generatedConstraints)) if ($.getAttribute(this.node, attribute) === String(value)) $.removeAttribute(this.node, attribute);
 		for (const [label, id] of this.#generatedLabelIds || []) if ($.getAttribute(label, "id") === id) $.removeAttribute(label, "id");
 		if (this.#tooltip) this.#tooltip.dispose();
 		$.remove(this.#outerContainer);

@@ -4,7 +4,7 @@
   (global = typeof globalThis !== 'undefined' ? globalThis : global || self, factory((global.UI = global.UI || {}), global.UI,global.fQuery));
 })(this, function(exports, _fr0st_ui, _fr0st_query) {
 Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
-//#region \0rolldown/runtime.js
+// \0rolldown/runtime.js
 	var __create = Object.create;
 	var __defProp = Object.defineProperty;
 	var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -13,12 +13,12 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 	var __hasOwnProp = Object.prototype.hasOwnProperty;
 	var __copyProps = (to, from, except, desc) => {
 		if (from && typeof from === "object" || typeof from === "function") {
-			for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
-				key = keys[i];
+			for (let key of __getOwnPropNames(from)) {
 				if (!__hasOwnProp.call(to, key) && key !== except) {
+					desc = __getOwnPropDesc(from, key);
 					__defProp(to, key, {
-						get: ((k) => from[k]).bind(null, key),
-						enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
+						get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+						enumerable: !desc || desc.enumerable
 					});
 				}
 			}
@@ -30,10 +30,9 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
 		enumerable: true
 	}) : target, mod));
 
-//#endregion
 _fr0st_query = __toESM(_fr0st_query, 1);
 
-//#region src/js/helpers.js
+// src/js/helpers.js
 /**
 	* Gets the number of decimal places represented by a finite number.
 	* @param {number} value The number to inspect.
@@ -56,8 +55,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		return Number.isFinite(number) ? number : fallback;
 	}
 
-//#endregion
-//#region src/js/star-rating.js
+// src/js/star-rating.js
 	var window = _fr0st_query.default.getWindow();
 	var ariaAttributes = [
 		"aria-describedby",
@@ -577,12 +575,10 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		}
 	};
 
-//#endregion
-//#region src/js/index.js
+// src/js/index.js
 	(0, _fr0st_ui.initComponent)("starrating", StarRating);
 	var js_default = StarRating;
 
-//#endregion
 exports.StarRating = js_default;
 });
 //# sourceMappingURL=frost-ui-starrating.js.map

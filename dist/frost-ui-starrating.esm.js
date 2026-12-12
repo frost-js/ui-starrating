@@ -1,7 +1,7 @@
 import { BaseComponent, Tooltip, generateId, getPosition, initComponent } from "@fr0st/ui";
 import $ from "@fr0st/query";
 
-//#region src/js/helpers.js
+// src/js/helpers.js
 /**
 * Gets the number of decimal places represented by a finite number.
 * @param {number} value The number to inspect.
@@ -24,8 +24,7 @@ function parseNumber(value, fallback) {
 	return Number.isFinite(number) ? number : fallback;
 }
 
-//#endregion
-//#region src/js/star-rating.js
+// src/js/star-rating.js
 var window = $.getWindow();
 var ariaAttributes = [
 	"aria-describedby",
@@ -545,11 +544,9 @@ var StarRating = class extends BaseComponent {
 	}
 };
 
-//#endregion
-//#region src/js/index.js
+// src/js/index.js
 initComponent("starrating", StarRating);
 var js_default = StarRating;
 
-//#endregion
 export { js_default as default };
 //# sourceMappingURL=frost-ui-starrating.esm.js.map

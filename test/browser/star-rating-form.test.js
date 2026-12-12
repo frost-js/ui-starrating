@@ -266,3 +266,46 @@ test.describe('StarRating forms', () => {
         }
     });
 });
+
+test.describe('StarRating form ownership', () => {
+    for (const placement of ['inside', 'outside']) {
+        test(`keeps the value and validity in sync ${placement} the owning form`, async ({ page }) => {
+            const instance = await page.evaluateHandle((placement) => {
+                $.setHtml(document.body,
+                    '<form id="owner"><label for="field">Rating</label>' +
+                    '<input id="field" name="rating" type="number" required>' +
+                    '<button type="reset">Reset</button></form>',
+                );
+
+                const field = $.findOne('#field');
+                if (placement === 'outside') {
+                    field.setAttribute('form', 'owner');
+                    document.body.append(field);
+                }
+
+                return UI.StarRating.init(field, { tooltip: false, animate: false });
+            }, placement);
+
+            const readState = () => instance.evaluate((control) => {
+                const form = $.findOne('#owner');
+                return {
+                    value: control.getValue(),
+                    submitted: new FormData(form).get('rating'),
+                    valid: form.checkValidity(),
+                };
+            });
+
+            const initial = { value: null, submitted: '', valid: false };
+            expect(await readState()).toEqual(initial);
+
+            const rating = page.getByRole('slider', { name: 'Rating' });
+            await rating.click();
+            await rating.press('End');
+            await expect(rating).toHaveAttribute('aria-valuenow', '5');
+
+            await expect.poll(readState).toEqual({ value: 5, submitted: '5', valid: true });
+            await page.getByRole('button', { name: 'Reset' }).click();
+            await expect.poll(readState).toEqual(initial);
+        });
+    }
+});

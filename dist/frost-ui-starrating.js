@@ -102,14 +102,11 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			star: "star",
 			stars: "stars"
 		};
-		#ariaHidden;
 		#container = null;
 		#dragging = false;
 		#filledContainer = null;
-		#form = null;
 		#generatedConstraints = {};
 		#generatedLabelIds = /* @__PURE__ */ new Map();
-		#hidden;
 		#max = 5;
 		#min = 0;
 		#observer = null;
@@ -118,7 +115,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		#rtl = false;
 		#stars = 5;
 		#step = 1;
-		#tabIndex;
 		#tooltip = null;
 		#tooltipTriggers = /* @__PURE__ */ new Set();
 		/**
@@ -131,10 +127,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			if (!_fr0st_query.default._isElement(node) || !_fr0st_query.default.is(node, "input[type=\"number\"]")) throw new TypeError("StarRating must be created on a number input element.");
 			super(node, options);
 			try {
-				this.#form = _fr0st_query.default.getProperty(this.node, "form");
-				this.#hidden = _fr0st_query.default.hasClass(this.node, this.constructor.classes.hide);
-				this.#tabIndex = _fr0st_query.default.getAttribute(this.node, "tabindex");
-				this.#ariaHidden = _fr0st_query.default.getAttribute(this.node, "aria-hidden");
 				const configuredStars = parseNumber(this.options.stars, 5);
 				this.#stars = Math.max(1, Math.trunc(configuredStars));
 				const minAttribute = _fr0st_query.default.getAttribute(this.node, "min");
@@ -184,15 +176,8 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			for (const [label, id] of this.#generatedLabelIds || []) if (_fr0st_query.default.getAttribute(label, "id") === id) _fr0st_query.default.removeAttribute(label, "id");
 			if (this.#tooltip) this.#tooltip.dispose();
 			_fr0st_query.default.remove(this.#outerContainer);
-			if (this.#hidden) _fr0st_query.default.addClass(this.node, this.constructor.classes.hide);
-			else _fr0st_query.default.removeClass(this.node, this.constructor.classes.hide);
-			if (this.#ariaHidden === null) _fr0st_query.default.removeAttribute(this.node, "aria-hidden");
-			else _fr0st_query.default.setAttribute(this.node, { "aria-hidden": this.#ariaHidden });
-			if (this.#tabIndex === null) _fr0st_query.default.removeAttribute(this.node, "tabindex");
-			else _fr0st_query.default.setAttribute(this.node, { tabindex: this.#tabIndex });
 			this.#container = null;
 			this.#filledContainer = null;
-			this.#form = null;
 			this.#generatedLabelIds = null;
 			this.#observer = null;
 			this.#outerContainer = null;
@@ -233,7 +218,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		* Attaches input, keyboard, pointer, hover, and tooltip events.
 		*/
 		#events() {
-			if (this.#form) this.listen(this.#form, "reset.ui.starrating", (event) => {
+			this.listenFormReset((event) => {
 				this.afterFormReset(event, () => this.#resetState());
 			});
 			this.listen(this.node, "focus.ui.starrating", () => {
@@ -489,11 +474,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			_fr0st_query.default.append(this.#container, outlineContainer);
 			_fr0st_query.default.append(this.#container, this.#filledContainer);
 			_fr0st_query.default.append(this.#outerContainer, this.#container);
-			_fr0st_query.default.addClass(this.node, this.constructor.classes.hide);
-			_fr0st_query.default.setAttribute(this.node, {
-				"tabindex": -1,
-				"aria-hidden": true
-			});
+			this.hideNativeControl(this.constructor.classes.hide);
 			_fr0st_query.default.before(this.node, this.#outerContainer);
 			this.#rtl = _fr0st_query.default.css(this.#container, "direction") === "rtl";
 			if (this.options.tooltip) this.#tooltip = _fr0st_ui.Tooltip.init(this.#container, {

@@ -71,14 +71,11 @@ var StarRating = class extends BaseComponent {
 		star: "star",
 		stars: "stars"
 	};
-	#ariaHidden;
 	#container = null;
 	#dragging = false;
 	#filledContainer = null;
-	#form = null;
 	#generatedConstraints = {};
 	#generatedLabelIds = /* @__PURE__ */ new Map();
-	#hidden;
 	#max = 5;
 	#min = 0;
 	#observer = null;
@@ -87,7 +84,6 @@ var StarRating = class extends BaseComponent {
 	#rtl = false;
 	#stars = 5;
 	#step = 1;
-	#tabIndex;
 	#tooltip = null;
 	#tooltipTriggers = /* @__PURE__ */ new Set();
 	/**
@@ -100,10 +96,6 @@ var StarRating = class extends BaseComponent {
 		if (!$._isElement(node) || !$.is(node, "input[type=\"number\"]")) throw new TypeError("StarRating must be created on a number input element.");
 		super(node, options);
 		try {
-			this.#form = $.getProperty(this.node, "form");
-			this.#hidden = $.hasClass(this.node, this.constructor.classes.hide);
-			this.#tabIndex = $.getAttribute(this.node, "tabindex");
-			this.#ariaHidden = $.getAttribute(this.node, "aria-hidden");
 			const configuredStars = parseNumber(this.options.stars, 5);
 			this.#stars = Math.max(1, Math.trunc(configuredStars));
 			const minAttribute = $.getAttribute(this.node, "min");
@@ -153,15 +145,8 @@ var StarRating = class extends BaseComponent {
 		for (const [label, id] of this.#generatedLabelIds || []) if ($.getAttribute(label, "id") === id) $.removeAttribute(label, "id");
 		if (this.#tooltip) this.#tooltip.dispose();
 		$.remove(this.#outerContainer);
-		if (this.#hidden) $.addClass(this.node, this.constructor.classes.hide);
-		else $.removeClass(this.node, this.constructor.classes.hide);
-		if (this.#ariaHidden === null) $.removeAttribute(this.node, "aria-hidden");
-		else $.setAttribute(this.node, { "aria-hidden": this.#ariaHidden });
-		if (this.#tabIndex === null) $.removeAttribute(this.node, "tabindex");
-		else $.setAttribute(this.node, { tabindex: this.#tabIndex });
 		this.#container = null;
 		this.#filledContainer = null;
-		this.#form = null;
 		this.#generatedLabelIds = null;
 		this.#observer = null;
 		this.#outerContainer = null;
@@ -202,7 +187,7 @@ var StarRating = class extends BaseComponent {
 	* Attaches input, keyboard, pointer, hover, and tooltip events.
 	*/
 	#events() {
-		if (this.#form) this.listen(this.#form, "reset.ui.starrating", (event) => {
+		this.listenFormReset((event) => {
 			this.afterFormReset(event, () => this.#resetState());
 		});
 		this.listen(this.node, "focus.ui.starrating", () => {
@@ -458,11 +443,7 @@ var StarRating = class extends BaseComponent {
 		$.append(this.#container, outlineContainer);
 		$.append(this.#container, this.#filledContainer);
 		$.append(this.#outerContainer, this.#container);
-		$.addClass(this.node, this.constructor.classes.hide);
-		$.setAttribute(this.node, {
-			"tabindex": -1,
-			"aria-hidden": true
-		});
+		this.hideNativeControl(this.constructor.classes.hide);
 		$.before(this.node, this.#outerContainer);
 		this.#rtl = $.css(this.#container, "direction") === "rtl";
 		if (this.options.tooltip) this.#tooltip = Tooltip.init(this.#container, {

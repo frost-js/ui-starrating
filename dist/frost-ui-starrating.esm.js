@@ -203,9 +203,7 @@ var StarRating = class extends BaseComponent {
 	*/
 	#events() {
 		if (this.#form) this.listen(this.#form, "reset.ui.starrating", (event) => {
-			window.setTimeout(() => {
-				if (this.node && !event.defaultPrevented) this.#resetState();
-			}, 0);
+			this.afterFormReset(event, () => this.#resetState());
 		});
 		this.listen(this.node, "focus.ui.starrating", () => {
 			$.focus(this.#container);

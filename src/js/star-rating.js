@@ -285,12 +285,7 @@ export default class StarRating extends BaseComponent {
     #events() {
         if (this.#form) {
             this.listen(this.#form, 'reset.ui.starrating', (event) => {
-                // Read the value after the browser completes its native reset.
-                window.setTimeout(() => {
-                    if (this.node && !event.defaultPrevented) {
-                        this.#resetState();
-                    }
-                }, 0);
+                this.afterFormReset(event, () => this.#resetState());
             });
         }
 

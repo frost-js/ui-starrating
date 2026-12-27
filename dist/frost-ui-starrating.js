@@ -34,16 +34,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 
 // src/js/helpers.js
 /**
-	* Gets the number of decimal places represented by a finite number.
-	* @param {number} value The number to inspect.
-	* @returns {number} The number of decimal places.
-	*/
-	function getDecimalPlaces(value) {
-		const [coefficient, exponent = 0] = `${value}`.toLowerCase().split("e");
-		const decimals = (coefficient.split(".")[1] || "").length;
-		return Math.max(0, decimals - Number(exponent));
-	}
-	/**
 	* Parses a finite numeric value, using a fallback for missing or invalid input.
 	* @param {*} value The value to parse.
 	* @param {number} fallback The fallback value.
@@ -130,7 +120,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		#step = 1;
 		#tabIndex;
 		#tooltip = null;
-		#tooltipId;
 		#tooltipTriggers = /* @__PURE__ */ new Set();
 		/**
 		* Creates a StarRating.
@@ -167,7 +156,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 					this.#generatedConstraints.step = aligned ? this.#step : "any";
 				}
 				_fr0st_query.default.setAttribute(this.node, this.#generatedConstraints);
-				this.#precision = Math.max(getDecimalPlaces(this.#min), getDecimalPlaces(this.#max), this.#step === null ? 0 : getDecimalPlaces(this.#step));
+				this.#precision = Math.max(_fr0st_query.default._getDecimalPlaces(this.#min), _fr0st_query.default._getDecimalPlaces(this.#max), this.#step === null ? 0 : _fr0st_query.default._getDecimalPlaces(this.#step));
 				const focused = _fr0st_query.default.is(this.node, ":focus");
 				this.#render();
 				this.#refresh();
@@ -208,7 +197,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			this.#observer = null;
 			this.#outerContainer = null;
 			this.#tooltip = null;
-			this.#tooltipId = null;
 			this.#tooltipTriggers = null;
 			super.dispose();
 		}
@@ -451,17 +439,8 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		#refreshTooltip() {
 			if (!this.node || !this.#tooltip) return;
 			if (_fr0st_query.default.is(this.node, ":disabled")) this.#tooltip.hide();
-			else if (this.#tooltipTriggers.size) {
-				const current = _fr0st_query.default.getAttribute(this.#container, "aria-describedby");
-				this.#tooltip.show();
-				const tooltipId = _fr0st_query.default.getAttribute(this.#container, "aria-describedby");
-				if (tooltipId !== current) this.#tooltipId = tooltipId;
-				const description = _fr0st_query.default.getAttribute(this.node, "aria-describedby") || "";
-				if (description || this.#tooltipId) {
-					const ids = [...new Set(`${description} ${this.#tooltipId || ""}`.trim().split(/\s+/))];
-					_fr0st_query.default.setAttribute(this.#container, "aria-describedby", ids.join(" "));
-				}
-			} else this.#tooltip.hide();
+			else if (this.#tooltipTriggers.size) this.#tooltip.show();
+			else this.#tooltip.hide();
 		}
 		/**
 		* Renders the StarRating and records input and label attributes for disposal.
@@ -519,18 +498,11 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			});
 			_fr0st_query.default.before(this.node, this.#outerContainer);
 			this.#rtl = _fr0st_query.default.css(this.#container, "direction") === "rtl";
-			if (this.options.tooltip) {
-				this.#tooltip = _fr0st_ui.Tooltip.init(this.#container, {
-					appendTo: "body",
-					placement: "top",
-					trigger: ""
-				});
-				_fr0st_query.default.addEvent(this.#container, "hidden.ui.tooltip", (event) => {
-					this.#tooltipId = null;
-					const description = _fr0st_query.default.getAttribute(this.node, "aria-describedby");
-					if (description !== null) _fr0st_query.default.setAttribute(event.currentTarget, "aria-describedby", description);
-				});
-			}
+			if (this.options.tooltip) this.#tooltip = _fr0st_ui.Tooltip.init(this.#container, {
+				appendTo: "body",
+				placement: "top",
+				trigger: ""
+			});
 		}
 		/**
 		* Restores the rendered value from the input and cancels an active drag.

@@ -3,16 +3,6 @@ import $ from "@fr0st/query";
 
 // src/js/helpers.js
 /**
-* Gets the number of decimal places represented by a finite number.
-* @param {number} value The number to inspect.
-* @returns {number} The number of decimal places.
-*/
-function getDecimalPlaces(value) {
-	const [coefficient, exponent = 0] = `${value}`.toLowerCase().split("e");
-	const decimals = (coefficient.split(".")[1] || "").length;
-	return Math.max(0, decimals - Number(exponent));
-}
-/**
 * Parses a finite numeric value, using a fallback for missing or invalid input.
 * @param {*} value The value to parse.
 * @param {number} fallback The fallback value.
@@ -99,7 +89,6 @@ var StarRating = class extends BaseComponent {
 	#step = 1;
 	#tabIndex;
 	#tooltip = null;
-	#tooltipId;
 	#tooltipTriggers = /* @__PURE__ */ new Set();
 	/**
 	* Creates a StarRating.
@@ -136,7 +125,7 @@ var StarRating = class extends BaseComponent {
 				this.#generatedConstraints.step = aligned ? this.#step : "any";
 			}
 			$.setAttribute(this.node, this.#generatedConstraints);
-			this.#precision = Math.max(getDecimalPlaces(this.#min), getDecimalPlaces(this.#max), this.#step === null ? 0 : getDecimalPlaces(this.#step));
+			this.#precision = Math.max($._getDecimalPlaces(this.#min), $._getDecimalPlaces(this.#max), this.#step === null ? 0 : $._getDecimalPlaces(this.#step));
 			const focused = $.is(this.node, ":focus");
 			this.#render();
 			this.#refresh();
@@ -177,7 +166,6 @@ var StarRating = class extends BaseComponent {
 		this.#observer = null;
 		this.#outerContainer = null;
 		this.#tooltip = null;
-		this.#tooltipId = null;
 		this.#tooltipTriggers = null;
 		super.dispose();
 	}
@@ -420,17 +408,8 @@ var StarRating = class extends BaseComponent {
 	#refreshTooltip() {
 		if (!this.node || !this.#tooltip) return;
 		if ($.is(this.node, ":disabled")) this.#tooltip.hide();
-		else if (this.#tooltipTriggers.size) {
-			const current = $.getAttribute(this.#container, "aria-describedby");
-			this.#tooltip.show();
-			const tooltipId = $.getAttribute(this.#container, "aria-describedby");
-			if (tooltipId !== current) this.#tooltipId = tooltipId;
-			const description = $.getAttribute(this.node, "aria-describedby") || "";
-			if (description || this.#tooltipId) {
-				const ids = [...new Set(`${description} ${this.#tooltipId || ""}`.trim().split(/\s+/))];
-				$.setAttribute(this.#container, "aria-describedby", ids.join(" "));
-			}
-		} else this.#tooltip.hide();
+		else if (this.#tooltipTriggers.size) this.#tooltip.show();
+		else this.#tooltip.hide();
 	}
 	/**
 	* Renders the StarRating and records input and label attributes for disposal.
@@ -488,18 +467,11 @@ var StarRating = class extends BaseComponent {
 		});
 		$.before(this.node, this.#outerContainer);
 		this.#rtl = $.css(this.#container, "direction") === "rtl";
-		if (this.options.tooltip) {
-			this.#tooltip = Tooltip.init(this.#container, {
-				appendTo: "body",
-				placement: "top",
-				trigger: ""
-			});
-			$.addEvent(this.#container, "hidden.ui.tooltip", (event) => {
-				this.#tooltipId = null;
-				const description = $.getAttribute(this.node, "aria-describedby");
-				if (description !== null) $.setAttribute(event.currentTarget, "aria-describedby", description);
-			});
-		}
+		if (this.options.tooltip) this.#tooltip = Tooltip.init(this.#container, {
+			appendTo: "body",
+			placement: "top",
+			trigger: ""
+		});
 	}
 	/**
 	* Restores the rendered value from the input and cancels an active drag.

@@ -1,6 +1,6 @@
 import $ from '@fr0st/query';
 import { BaseComponent, generateId, getPosition, Tooltip } from '@fr0st/ui';
-import { getDecimalPlaces, parseNumber } from './helpers.js';
+import { parseNumber } from './helpers.js';
 
 const window = $.getWindow();
 
@@ -82,7 +82,6 @@ export default class StarRating extends BaseComponent {
     #step = 1;
     #tabIndex;
     #tooltip = null;
-    #tooltipId;
     #tooltipTriggers = new Set();
 
     /**
@@ -148,9 +147,9 @@ export default class StarRating extends BaseComponent {
             $.setAttribute(this.node, this.#generatedConstraints);
 
             this.#precision = Math.max(
-                getDecimalPlaces(this.#min),
-                getDecimalPlaces(this.#max),
-                this.#step === null ? 0 : getDecimalPlaces(this.#step),
+                $._getDecimalPlaces(this.#min),
+                $._getDecimalPlaces(this.#max),
+                this.#step === null ? 0 : $._getDecimalPlaces(this.#step),
             );
             const focused = $.is(this.node, ':focus');
 
@@ -228,7 +227,6 @@ export default class StarRating extends BaseComponent {
         this.#observer = null;
         this.#outerContainer = null;
         this.#tooltip = null;
-        this.#tooltipId = null;
         this.#tooltipTriggers = null;
 
         super.dispose();
@@ -652,24 +650,7 @@ export default class StarRating extends BaseComponent {
         if ($.is(this.node, ':disabled')) {
             this.#tooltip.hide();
         } else if (this.#tooltipTriggers.size) {
-            const current = $.getAttribute(this.#container, 'aria-describedby');
-
             this.#tooltip.show();
-
-            const tooltipId = $.getAttribute(this.#container, 'aria-describedby');
-
-            // Native state updates replace this attribute, so retain Tooltip's own ID.
-            if (tooltipId !== current) {
-                this.#tooltipId = tooltipId;
-            }
-
-            const description = $.getAttribute(this.node, 'aria-describedby') || '';
-
-            if (description || this.#tooltipId) {
-                const ids = [...new Set(`${description} ${this.#tooltipId || ''}`.trim().split(/\s+/))];
-
-                $.setAttribute(this.#container, 'aria-describedby', ids.join(' '));
-            }
         } else {
             this.#tooltip.hide();
         }
@@ -765,16 +746,6 @@ export default class StarRating extends BaseComponent {
                 appendTo: 'body',
                 placement: 'top',
                 trigger: '',
-            });
-
-            $.addEvent(this.#container, 'hidden.ui.tooltip', (event) => {
-                this.#tooltipId = null;
-
-                const description = $.getAttribute(this.node, 'aria-describedby');
-
-                if (description !== null) {
-                    $.setAttribute(event.currentTarget, 'aria-describedby', description);
-                }
             });
         }
     }

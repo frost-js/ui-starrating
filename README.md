@@ -18,7 +18,7 @@ Accessible star-rating control for Frost UI with fractional values, configurable
 - Keyboard, mouse, touch drag, and optional hover-preview interaction
 - Direction-aware filling, pointer values, and horizontal keys in RTL
 - Accessible slider state, native labels, required and disabled state, and display-only mode
-- Frost UI v4 light, dark, system, reduced-motion, focus, and forced-colors presentation
+- Light, dark and system themes, visible focus, reduced motion and forced-colors support
 - Native `StarRating` class and `starrating` fQuery plugin
 - Existing-instance reuse with frozen resolved options
 - Prebuilt ESM and UMD bundles with source maps
@@ -221,6 +221,7 @@ Data attributes configure options; they do not initialize StarRating by themselv
 
 | Method | Returns | Description |
 | --- | --- | --- |
+| `StarRating.getInstance(node)` | `StarRating \| null` | Look up the existing instance without creating one. |
 | `StarRating.init(node, options?)` | `StarRating` | Return the existing instance for an element or create one. |
 | `disable()` | `void` | Disable the number input, cancel dragging and hover previews, restore the committed rating, and remove the slider from the tab order. |
 | `dispose()` | `void` | Remove generated markup and events, unregister component state, and restore the original input. |
@@ -301,7 +302,7 @@ $('#product-rating').starrating('enable');
 $('#product-rating').starrating('dispose');
 ```
 
-Pass an options object to initialize every matched element, or pass a public method name followed by its arguments. The first component or method result is returned.
+Pass options to initialize each matched element or a method name followed by its arguments. The call returns the first instance or method result and does not support chaining. Calling `dispose` skips elements without an instance. Other methods initialize missing instances automatically.
 
 ## Accessibility
 
@@ -383,7 +384,7 @@ The `starrating` module forwards the [component variables](./src/scss/_vars.scss
 
 Frost UI follows the user's preferred color scheme by default. Set `data-ui-theme="light"` or `data-ui-theme="dark"` on the document or an ancestor to select a theme explicitly.
 
-StarRating combines its component stylesheet with Frost UI v4 transition, focus-ring, disabled, and reduced-motion tokens.
+StarRating combines its component stylesheet with Frost UI transition, focus-ring, disabled, and reduced-motion tokens.
 
 ```html
 <section data-ui-theme="dark">
@@ -402,25 +403,9 @@ In RTL layouts, fill begins at the inline start, pointer values are mirrored, an
 
 ## Development
 
-Install dependencies with `npm ci`, then install Playwright browsers with `npx playwright install --with-deps`.
+From a source checkout, run `npm ci` and `npm run build`, then open [the demo](./demo/index.html) in your browser. The demo loads its dependencies from jsDelivr.
 
-```bash
-npm test
-npm run lint
-npm run build
-```
-
-`npm run lint` checks JavaScript, SCSS and unused Sass variables. Run `npm run lint:sass:unused` for the unused variable check alone.
-
-`npm test` rebuilds the bundles, then runs the Playwright suite in Chromium, Firefox, and WebKit. `npm run test:browser` runs the suite against the existing bundles, so rebuild after changing source files.
-
-After building, `npm run test:coverage` runs Chromium tests and writes coverage reports to `coverage/`.
-
-The test server uses port `3016` by default. Set `PORT` to use a different port.
-
-`npm run test:headed` and `npm run test:ui` also use the existing bundles and open headed browsers or the Playwright UI.
-
-After building, open [`demo/index.html`](./demo/index.html) in your browser. The demo uses the local build and loads its dependencies from jsDelivr.
+See [Contributing](./CONTRIBUTING.md) for linting and test instructions.
 
 ## License
 
